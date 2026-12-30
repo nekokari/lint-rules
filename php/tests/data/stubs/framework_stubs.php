@@ -502,15 +502,6 @@ namespace Illuminate\Validation {
     }
 }
 
-namespace Spatie\LaravelData {
-    abstract class Data {}
-}
-
-namespace Spatie\LaravelData\Attributes {
-    #[\Attribute(\Attribute::TARGET_CLASS)]
-    class MergeValidationRules {}
-}
-
 namespace OpenApi\Attributes {
     #[\Attribute(\Attribute::TARGET_ALL)]
     class Operation
@@ -621,33 +612,6 @@ namespace OpenApi\Attributes {
     }
 }
 
-namespace Build\OpenApi {
-    enum OpenApiPropertyFormat: string
-    {
-        case Uuid = 'uuid';
-        case LongText = 'longText';
-        case Text = 'text';
-        case Word = 'word';
-        case Int32 = 'int32';
-        case Int64 = 'int64';
-        case Float = 'float';
-        case Boolean = 'boolean';
-        case DateTime = 'dateTime';
-        case Date = 'date';
-        case Time = 'time';
-        case StartDateTime = 'startDateTime';
-        case EndDateTime = 'endDateTime';
-        case ImagePath = 'imagePath';
-        case VideoPath = 'videoPath';
-        case PdfPath = 'pdfPath';
-        case Binary = 'binary';
-        case Url = 'url';
-        case Email = 'email';
-        case Phone = 'phone';
-        case PostCode = 'postCode';
-    }
-}
-
 namespace App\Models {
     class Order extends \Illuminate\Database\Eloquent\Model
     {
@@ -669,82 +633,3 @@ namespace App\Models {
     }
 }
 
-namespace App\Repositories\AdminCrud {
-    use App\Services\AdminCrud\Runtime\RowScope\ListRowScope;
-
-    class AdminCrudRepositoryQuery
-    {
-        /**
-         * @param list<string> $eagerLoads
-         * @param array<string, mixed> $fixedScope
-         */
-        public function findOrFailWith(
-            string $modelClass,
-            int $id,
-            array $eagerLoads = [],
-            mixed $hotel = null,
-            ?ListRowScope $rowScope = null,
-            array $fixedScope = [],
-        ): mixed {
-            return null;
-        }
-    }
-
-    class QuerySortApplicator {}
-}
-
-namespace App\Services\AdminCrud\Runtime\RowScope {
-    class ListRowScope {}
-}
-
-namespace App\Services\AdminCrud\OpenApi {
-    class AdminOpenApiRef
-    {
-        public const array SESSION_SECURITY = [['session' => []]];
-
-        public const array MUTATION_SECURITY = [['session' => [], 'csrf' => []]];
-
-        public const array CSRF_SECURITY = [['csrf' => []]];
-    }
-}
-
-namespace App\Services\AdminCrud\Definition\Data {
-    class Projection
-    {
-        public function published(string $name, string $descriptionKey): void {}
-
-        public function dateTime(string $name, ?string $descriptionKey = null, bool $nullable = false): void {}
-    }
-}
-
-namespace App\Services\AdminCrud\Definition\Record {
-    class RecordView
-    {
-        public function published(string $name): void {}
-
-        public function dateTime(string $name): void {}
-    }
-}
-
-namespace App\Services\FrontViewable {
-    class FrontViewableCondition
-    {
-        public function __construct(mixed $now = null, bool $isTest = false) {}
-
-        public static function current(): self
-        {
-            return new self;
-        }
-    }
-}
-
-namespace App\Services\SeqOrder {
-    class SeqOrderService
-    {
-        public function apply(mixed $query): void {}
-
-        public function applyToHasMany(mixed $relation): void {}
-
-        public function applyToBelongsToMany(mixed $relation): void {}
-    }
-}

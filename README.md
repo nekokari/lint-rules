@@ -1,11 +1,11 @@
 # lint-rules
 
-PHPStan ルール53件と markdownlint カスタムルールと ESLint プラグインと commitlint 共通設定と禁止語・CP932・Markdown サイズの CLI を提供する公開パッケージである。
+PHPStan ルールと markdownlint カスタムルールと ESLint プラグインと commitlint 共通設定と禁止語・CP932・Markdown サイズの CLI を提供する公開パッケージである。
 
 ## 提供するルール
 
-- PHPStan ルール53件と属性 Visitor と部分解析設定と共通ヘルパーを `php/extensions` の NEON プリセットで提供する。
-- markdownlint のカスタムルール5件を提供する。ルール名は短い名前と `md-` 接頭辞の両方で設定できる。
+- PHPStan ルールと属性 Visitor と部分解析設定と共通ヘルパーを `php/extensions` の NEON プリセットで提供する。
+- markdownlint のカスタムルールを提供する。ルール名は短い名前と `md-` 接頭辞の両方で設定できる。
 - ESLint の `comment-no-parens` プラグインを提供する。
 - commitlint の共通設定を提供する。形式ルールは持たず、禁止語検査とカッコ禁止の検査だけを登録する。
 - 禁止語検査と CP932 検査と Markdown サイズ検査の CLI および共通 Git フック `hooks/pre-commit.sh`・`hooks/commit-msg.sh` を同梱する。
@@ -45,17 +45,26 @@ includes:
     - vendor/nekokari/lint-rules/php/extensions/openapi-rules.neon
 ```
 
-| プリセット | 概要 | 所有サービス |
-| --- | --- | --- |
-| `comment-rules.neon` | DocBlock・長さ・カッコ・連続・文末の6件 | `RequireDocBlockRule, MaxDocBlockTextLengthRule, NoParenthesisInCommentRule, NoAdjacentDocBlockRule, RequireDocBlockSentenceEndRule, RequireLineCommentSentenceEndRule` |
-| `migration-no-down.neon` | マイグレーション `down` 禁止1件 | `NoDownMethodInMigrationRule` |
-| `coding-conventions.neon` | 記述・言語・PSR-4・テスト18件と Visitor | `AttributeContextVisitor, NoFunctionCallInConditionOrArgumentRule, NoCoverageIgnoreRule, RequireNamedMultilineArgumentsRule, NoDynamicMethodCallRule, MaxLineLengthRule, MaxFileLinesRule, NoByReferenceParameterRule, NoPsr4NamespaceMismatchRule, NoUnnecessaryInterpolationBracesRule, NoUselessUseRule, NoMethodsInEnumRule, NoDefaultArmInEnumMatchRule, NoTimezoneArgumentInCarbonCreationRule, NoReflectionToBehaviorOrStateInTestRule, NoHardcodedUrlInTestRule, DisallowConfigFunctionReadRule, RequireMakeForContainerResolutionRule, NoHardcodedTableNameInValidationRule` |
-| `migration-rules.neon` | コンテナ・データ操作・列型・時刻列の5件 | `NoAppContainerInMigrationRule, NoDataManipulationInMigrationRule, NoRestrictedColumnDefinitionInMigrationRule, NoMultipleDropIfExistsInUpMigrationRule, RequireNotNullTimestampsInMigrationRule` |
-| `architecture-rules.neon` | DB 分離・層責務・Model・Data・表示順の16件 | `NoEloquentInControllerOrInteractorRule, NoEloquentInDataRule, NoModelPropertyAssignmentInControllerOrInteractorRule, RestrictInteractorPublicMethodRule, NoInteractorDependencyInInteractorRule, NoCrudVerbMethodInRepositoryRule, NoGenericArrayParameterInRepositoryRule, NoMassAssignmentInRepositoryRule, NoTimezoneConversionInRepositoryRule, RequireDatetimeCastForAtColumnRule, RequireMergeValidationRulesOnDataWithRulesRule, NoDateTimePublishedAtRule, RequireRowScopeOnFindOrFailWithRule, RestrictFrontViewableConditionRule, NoRawSortOrderOrderingRule, RestrictSeqOrderUsageRule` |
-| `openapi-rules.neon` | OpenAPI 属性契約・日本語・認証の7件 | `RequireOpenApiPropertyFormatRule, RequireOpenApiExampleRule, RequireOpenApiEnumClassStringRule, RequireOpenApiOperationIdRule, RequireOpenApiJapaneseTextRule, RequireOpenApiRequestBodyRule, RequireOpenApiSecurityRule` |
-| `phpstan-partial-run.neon` | 部分解析の未使用誤検出3件の除外設定 | なし |
+提供する PHPStan ルールは `php/extensions` 配下の各プリセット NEON ファイルに定義されている。
 
-`parameters.lintRules` で上書き可能なキーは `excludedPaths, targetNamespaces, requireDocBlockDoc, maxDocBlockTextLengthDoc, maxDocBlockTextLength, noParenthesisDoc, noAdjacentDocBlockDoc, docBlockSentenceEndDoc, migrationPaths, apiConventionsDoc, migrationDoc, adminApiDoc, testingDoc, testPaths, fixtureDataPaths, noCallExcludedPaths, noCallAllowedFunctions, helperFileSuffixes, disallowConfigReadExcludedPaths, minNewAttributeArguments, minCallArguments, maxLineLength, maxLineLengthExcludedPaths, maxLineLengthStringExemptPaths, maxFileLines, maxFileLinesExcludedPaths, streamWrapperClassSuffix, streamWrapperPaths, enumResolverDirectory, httpTestMethods, oneTimeCommandDir, migrationTimestampMinDate, migrationRequiredTimestampLines, controllerAndServiceDirs, servicesDirs, interactorSuffix, dataDirs, repositoryDirs, modelsNamespaces, autoDatetimeColumns, publishedAtField, rowScopeQueryClass, rowScopeAllowedCallerClasses, frontViewableConditionClass, frontViewableAllowedHttpDirs, frontViewableAllowedInteractorSuffix, seqOrderServiceClass, sortOrderExemptClasses, sortOrderColumns, openApiPropertyFormatEnum, openApiAllowedFormats, openApiDummyRequestBodyClass, openApiEmptyRequestBodyClass, openApiAdminControllerDirs, openApiSecurityRefClass` であり、リスト置換は `targetNamespaces!: ['Domain\\']` を使う。
+| プリセット | 概要 |
+| --- | --- |
+| `comment-rules.neon` | DocBlock・長さ・カッコ・連続・文末のコメント規約 |
+| `migration-no-down.neon` | マイグレーションの `down` 禁止 |
+| `coding-conventions.neon` | 記述・言語・PSR-4・テスト規約と `AttributeContextVisitor` |
+| `migration-rules.neon` | マイグレーションのコンテナ・データ操作・列型・時刻列の規約 |
+| `architecture-rules.neon` | DB 分離・層責務・Model・Data のアーキテクチャ規約 |
+| `openapi-rules.neon` | OpenAPI 属性の契約と日本語テキストの規約 |
+| `phpstan-partial-run.neon` | 部分解析の未使用誤検出の除外設定 |
+
+各ルールのカスタマイズ可能なパラメータは `parameters.lintRules` で上書きでき、キー・型・既定値は各プリセット NEON 内の `parametersSchema` と `parameters` を正とする。リストを置換する場合は末尾へ `!` を付けた `excludedPaths!` の形を使う。
+
+```neon
+parameters:
+    lintRules:
+        excludedPaths!: ['/build/', '/vendor/']
+        maxDocBlockTextLength: 80
+```
 
 ## JavaScript への導入
 

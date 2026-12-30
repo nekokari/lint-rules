@@ -11,10 +11,8 @@ parametersSchema:
         migrationPaths: listOf(string()),
         apiConventionsDoc: string(),
         migrationDoc: string(),
-        adminApiDoc: string(),
         testingDoc: string(),
         testPaths: listOf(string()),
-        fixtureDataPaths: listOf(string()),
         noCallExcludedPaths: listOf(string()),
         noCallAllowedFunctions: listOf(string()),
         helperFileSuffixes: listOf(string()),
@@ -38,23 +36,7 @@ parametersSchema:
         interactorSuffix: string(),
         dataDirs: listOf(string()),
         repositoryDirs: listOf(string()),
-        modelsNamespaces: listOf(string()),
         autoDatetimeColumns: listOf(string()),
-        publishedAtField: string(),
-        rowScopeQueryClass: string(),
-        rowScopeAllowedCallerClasses: listOf(string()),
-        frontViewableConditionClass: string(),
-        frontViewableAllowedHttpDirs: listOf(string()),
-        frontViewableAllowedInteractorSuffix: string(),
-        seqOrderServiceClass: string(),
-        sortOrderExemptClasses: listOf(string()),
-        sortOrderColumns: listOf(string()),
-        openApiPropertyFormatEnum: string(),
-        openApiAllowedFormats: listOf(string()),
-        openApiDummyRequestBodyClass: string(),
-        openApiEmptyRequestBodyClass: string(),
-        openApiAdminControllerDirs: listOf(string()),
-        openApiSecurityRefClass: string(),
     })
 
 parameters:
@@ -70,10 +52,8 @@ parameters:
         migrationPaths: ['/database/migrations/']
         apiConventionsDoc: 'docs/rules/api-conventions.md'
         migrationDoc: 'docs/rules/migration.md'
-        adminApiDoc: 'docs/rules/admin-api.md'
         testingDoc: 'AGENTS.md'
         testPaths: ['/tests/']
-        fixtureDataPaths: ['tests/Unit/PHPStan/data', 'php/tests/data']
         noCallExcludedPaths: ['/tests/', '/config/', '/routes/']
         noCallAllowedFunctions: ['__']
         helperFileSuffixes: ['app/Helpers/helpers.php']
@@ -100,35 +80,7 @@ parameters:
         interactorSuffix: 'Interactor'
         dataDirs: ['/app/Data/']
         repositoryDirs: ['/app/Repositories/']
-        modelsNamespaces: ["App\\Models\\"]
         autoDatetimeColumns: ['created_at', 'updated_at', 'deleted_at']
-        publishedAtField: 'published_at'
-        rowScopeQueryClass: "App\\Repositories\\AdminCrud\\AdminCrudRepositoryQuery"
-        rowScopeAllowedCallerClasses: [
-            "App\\Services\\AdminCrud\\Interactor\\StoreInteractor",
-            "App\\Services\\AdminCrud\\Interactor\\UpdateInteractor",
-            "App\\Services\\AdminCrud\\Interactor\\PatchInteractor",
-            "App\\Services\\AdminCrud\\Interactor\\SingletonSaveInteractor",
-            "App\\Services\\AdminCrud\\Interactor\\CopyInteractor",
-            "App\\Services\\AdminCrud\\AdminResourceMutation",
-            "App\\Services\\AdminCrud\\RecordTitleResolver",
-            "App\\Services\\Approval\\ApprovalApprover",
-        ]
-        frontViewableConditionClass: "App\\Services\\FrontViewable\\FrontViewableCondition"
-        frontViewableAllowedHttpDirs: ['/app/Http/']
-        frontViewableAllowedInteractorSuffix: 'Interactor.php'
-        seqOrderServiceClass: "App\\Services\\SeqOrder\\SeqOrderService"
-        sortOrderExemptClasses: [
-            "App\\Services\\SeqOrder\\SeqOrderService",
-            "App\\Repositories\\AdminCrud\\QuerySortApplicator",
-        ]
-        sortOrderColumns: ['sort_order', 'seq']
-        openApiPropertyFormatEnum: "Build\\OpenApi\\OpenApiPropertyFormat"
-        openApiAllowedFormats: []
-        openApiDummyRequestBodyClass: "App\\Documentation\\OpenApi\\Request\\DummyJsonRequestBody"
-        openApiEmptyRequestBodyClass: "App\\Documentation\\OpenApi\\Request\\EmptyJsonRequestBody"
-        openApiAdminControllerDirs: ['/app/Http/Controllers/Admin/']
-        openApiSecurityRefClass: 'AdminOpenApiRef'
 
 services:
     -
