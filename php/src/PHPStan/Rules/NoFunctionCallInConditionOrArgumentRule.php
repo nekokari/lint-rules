@@ -98,6 +98,11 @@ final class NoFunctionCallInConditionOrArgumentRule implements Rule
      */
     private function checkArguments(CallLike $node, bool $allowFunctionExists): array
     {
+        $isFirstClassCallable = $node->isFirstClassCallable();
+        if ($isFirstClassCallable) {
+            return [];
+        }
+
         $errors = [];
         $message = sprintf(
             '関数呼び出し・new の引数の中で関数を直接実行しないでください。事前に変数へ代入してから渡してください(%s「禁止事項」参照)。',
@@ -146,6 +151,10 @@ final class NoFunctionCallInConditionOrArgumentRule implements Rule
             $isAllowed = $this->isAllowedFunctionCall($node, $allowFunctionExists);
             if (! $isAllowed) {
                 return true;
+            }
+            $isFirstClassCallable = $node->isFirstClassCallable();
+            if ($isFirstClassCallable) {
+                return false;
             }
             // 許可関数自身は違反ではないがその引数内の呼び出しは走査を継続する。
             foreach ($node->getArgs() as $arg) {

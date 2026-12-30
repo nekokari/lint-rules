@@ -100,6 +100,11 @@ final readonly class DisallowConfigFunctionReadRule implements Rule
             return false;
         }
 
+        $isFirstClassCallable = $node->isFirstClassCallable();
+        if ($isFirstClassCallable) {
+            return false;
+        }
+
         $args = $node->getArgs();
         $argCount = count($args);
 
@@ -127,6 +132,11 @@ final readonly class DisallowConfigFunctionReadRule implements Rule
 
         $functionName = $funcCall->name->toString();
         if ($functionName !== 'config') {
+            return false;
+        }
+
+        $isFirstClassCallable = $funcCall->isFirstClassCallable();
+        if ($isFirstClassCallable) {
             return false;
         }
 

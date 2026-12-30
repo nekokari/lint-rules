@@ -103,6 +103,11 @@ final readonly class NoHardcodedUrlInTestRule implements Rule
 
     private function firstArgument(MethodCall $node): ?Arg
     {
+        $isFirstClassCallable = $node->isFirstClassCallable();
+        if ($isFirstClassCallable) {
+            return null;
+        }
+
         $args = $node->getArgs();
         if ($args === []) {
             return null;

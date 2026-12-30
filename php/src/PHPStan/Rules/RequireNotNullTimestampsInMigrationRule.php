@@ -91,6 +91,11 @@ final readonly class RequireNotNullTimestampsInMigrationRule implements Rule
 
     private function extractCallbackText(StaticCall $node, string $contents): string
     {
+        $isFirstClassCallable = $node->isFirstClassCallable();
+        if ($isFirstClassCallable) {
+            return '';
+        }
+
         foreach ($node->getArgs() as $arg) {
             $value = $arg->value;
             $isCallback = $value instanceof Closure || $value instanceof ArrowFunction;

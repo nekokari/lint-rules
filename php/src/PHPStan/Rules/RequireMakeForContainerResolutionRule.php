@@ -85,6 +85,10 @@ final readonly class RequireMakeForContainerResolutionRule implements Rule
             }
             $functionName = $scope->resolveName($node->name);
             $isContainerFunction = in_array($functionName, ['app', 'resolve'], true);
+            $isFirstClassCallable = $node->isFirstClassCallable();
+            if ($isFirstClassCallable) {
+                return false;
+            }
             $hasArgs = $node->getArgs() !== [];
 
             return $isContainerFunction && $hasArgs;
@@ -97,6 +101,10 @@ final readonly class RequireMakeForContainerResolutionRule implements Rule
             $className = $scope->resolveName($node->class);
             $isAppFacade = $className === self::APP_FACADE_CLASS;
             $isMake = $node->name->toString() === 'make';
+            $isFirstClassCallable = $node->isFirstClassCallable();
+            if ($isFirstClassCallable) {
+                return false;
+            }
             $hasArgs = $node->getArgs() !== [];
 
             return $isAppFacade && $isMake && $hasArgs;

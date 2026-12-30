@@ -11,27 +11,46 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { delimiter, dirname, join } from 'node:path';
+import { delimiter, dirname, isAbsolute, join, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const pkgRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
+const GIT_ENV_VARS = [
+  'GIT_DIR',
+  'GIT_WORK_TREE',
+  'GIT_INDEX_FILE',
+  'GIT_OBJECT_DIRECTORY',
+  'GIT_COMMON_DIR',
+  'GIT_PREFIX',
+  'GIT_CONFIG_PARAMETERS',
+];
+
+const buildChildEnv = (overrides = {}) => {
+  const env = { ...process.env };
+  for (const name of GIT_ENV_VARS) {
+    delete env[name];
+  }
+  return { ...env, ...overrides };
+};
+
 const runGit = (cwd, args) =>
   spawnSync('git', args, {
     cwd,
     encoding: 'utf8',
-    env: {
-      ...process.env,
+    env: buildChildEnv({
       GIT_AUTHOR_NAME: 'Test User',
       GIT_AUTHOR_EMAIL: 'test@example.com',
       GIT_COMMITTER_NAME: 'Test User',
       GIT_COMMITTER_EMAIL: 'test@example.com',
-    },
+    }),
   });
 
+const shellQuote = (value) => `'${value.replaceAll("'", "'\\''")}'`;
+
 const writeBinWrapper = (dest, target) => {
-  writeFileSync(dest, `#!/bin/sh\nexec "${target}" "$@"\n`, 'utf8');
+  writeFileSync(dest, `#!/bin/sh\nexec ${shellQuote(target)} "$@"\n`, 'utf8');
   chmodSync(dest, 0o755);
 };
 
@@ -40,7 +59,7 @@ const findOnPath = (name) => {
     if (dir === '') {
       continue;
     }
-    const candidate = join(dir, name);
+    const candidate = resolve(dir, name);
     if (existsSync(candidate) && (statSync(candidate).mode & 0o111) !== 0) {
       return candidate;
     }
@@ -61,7 +80,7 @@ const runHookWithMinimalPath = (dir, hookPath, args = []) => {
     return spawnSync(join(minPath, 'sh'), [hookPath, ...args], {
       cwd: dir,
       encoding: 'utf8',
-      env: { ...process.env, PATH: minPath },
+      env: buildChildEnv({ PATH: minPath }),
     });
   } finally {
     rmSync(minPath, { recursive: true, force: true });
@@ -181,6 +200,21 @@ test('shared git hooks (pre-commit.sh and commit-msg.sh)', async (t) => {
     }
   });
 
+  await t.test('ファイル名にグロブ記号を含む Markdown の違反も検出される', () => {
+    const dir = setupSimulatedRepo();
+    try {
+      mkdirSync(join(dir, 'docs'), { recursive: true });
+      writeFileSync(join(dir, 'docs', 'a1.md'), '# 見出し\n\n正常な説明文である。\n', 'utf8');
+      writeFileSync(join(dir, 'docs', 'a[1].md'), '# 見出し\n\n本文のカッコ(違反)である。\n', 'utf8');
+      assert.equal(runGit(dir, ['add', 'docs']).status, 0);
+      const commit = runGit(dir, ['commit', '-m', '文書を追加']);
+      assert.equal(commit.status, 1);
+      assert.match(commit.stderr, /\[lint-rules\] pre-commit 検査失敗: Markdown 規約検査/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   await t.test('ファイルが正常でも禁止語入りコミット文は commitlint.config.mjs 無しでも exit 1 で拒否される', () => {
     const dir = setupSimulatedRepo();
     try {
@@ -235,6 +269,49 @@ test('shared git hooks (pre-commit.sh and commit-msg.sh)', async (t) => {
         hook.stderr,
         /対処方針: 利用元リポジトリの devDependencies に @commitlint\/cli を追加し、npm ci 等でインストールしてから再コミットしてください。/,
       );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('PATH に相対要素を含む場合でも findOnPath が絶対パスを返す', () => {
+    const originalCwd = process.cwd();
+    const originalPath = process.env.PATH;
+    const dir = mkdtempSync(join(tmpdir(), 'lint-rules-hooks-relpath-'));
+    try {
+      const nodePath = findOnPath('node');
+      assert.notEqual(nodePath, null);
+      mkdirSync(join(dir, 'tools'));
+      symlinkSync(nodePath, join(dir, 'tools', 'node'));
+      process.chdir(dir);
+      process.env.PATH = ['tools', originalPath ?? ''].join(delimiter);
+      const found = findOnPath('node');
+      assert.equal(found, join(dir, 'tools', 'node'));
+      assert.equal(isAbsolute(found), true);
+    } finally {
+      process.chdir(originalCwd);
+      if (originalPath === undefined) {
+        delete process.env.PATH;
+      } else {
+        process.env.PATH = originalPath;
+      }
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('ラッパーの実行対象パスにドル記号と空白を含んでも実行できる', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'lint-rules-hooks-quote-'));
+    try {
+      const targetDir = join(dir, '$foo dir');
+      mkdirSync(targetDir, { recursive: true });
+      const target = join(targetDir, 'hello.sh');
+      writeFileSync(target, '#!/bin/sh\nprintf "ran:%s\\n" "$@"\n', 'utf8');
+      chmodSync(target, 0o755);
+      const wrapper = join(dir, 'wrapper.sh');
+      writeBinWrapper(wrapper, target);
+      const result = spawnSync(wrapper, ['a b'], { encoding: 'utf8', env: buildChildEnv() });
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(result.stdout, 'ran:a b\n');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

@@ -50,7 +50,7 @@ final readonly class RequireOpenApiEnumClassStringRule implements Rule
 
         [$className, $args, $line] = $target;
 
-        $enumArg = $this->findEnumArgument($args);
+        $enumArg = $this->findEnumArgument($args, $className);
         if (! $enumArg instanceof Arg) {
             return [];
         }
@@ -166,16 +166,48 @@ final readonly class RequireOpenApiEnumClassStringRule implements Rule
     /**
      * @param list<Arg> $args
      */
-    private function findEnumArgument(array $args): ?Arg
+    private function findEnumArgument(array $args, string $className): ?Arg
     {
-        foreach ($args as $arg) {
+        $positionalNames = null;
+        foreach ($args as $index => $arg) {
             $argName = $arg->name?->toString();
+            if ($argName === null) {
+                $positionalNames ??= $this->resolveConstructorParameterNames($className);
+                $argName = $positionalNames[$index] ?? null;
+            }
             if ($argName === 'enum') {
                 return $arg;
             }
         }
 
         return null;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function resolveConstructorParameterNames(string $className): array
+    {
+        $hasClass = $this->reflectionProvider->hasClass($className);
+        if (! $hasClass) {
+            return [];
+        }
+
+        $classReflection = $this->reflectionProvider->getClass($className);
+        $hasConstructor = $classReflection->hasConstructor();
+        if (! $hasConstructor) {
+            return [];
+        }
+
+        $constructor = $classReflection->getConstructor();
+        $variants = $constructor->getVariants();
+
+        $names = [];
+        foreach ($variants[0]->getParameters() as $parameter) {
+            $names[] = $parameter->getName();
+        }
+
+        return $names;
     }
 
     private function isClassStringFetch(Expr $expr): bool

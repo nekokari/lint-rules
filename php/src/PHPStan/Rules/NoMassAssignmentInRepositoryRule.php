@@ -140,6 +140,11 @@ final readonly class NoMassAssignmentInRepositoryRule implements Rule
         }
 
         $methodName = $node->name instanceof Identifier ? $node->name->toString() : '';
+        $isFirstClassCallable = $node->isFirstClassCallable();
+        if ($isFirstClassCallable) {
+            return [];
+        }
+
         $args = $node->getArgs();
         $argumentCount = count($args);
         $isDisallowed = in_array($methodName, self::DISALLOWED_STATIC_MODEL_METHODS, true);
@@ -164,6 +169,11 @@ final readonly class NoMassAssignmentInRepositoryRule implements Rule
         }
 
         $methodName = $node->name->toString();
+        $isFirstClassCallable = $node->isFirstClassCallable();
+        if ($isFirstClassCallable) {
+            return [];
+        }
+
         $args = $node->getArgs();
         $hasArguments = count($args) >= 1;
         $isCandidate = in_array($methodName, [

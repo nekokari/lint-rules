@@ -75,8 +75,10 @@ if [ -s "$STAGED_MD_NUL" ]; then
     if [ "$MD_ENABLED" = "1" ]; then
         MD_TMP="$HOOK_TMP/markdown-staged"
         EXTRACTED_MD_NUL="$HOOK_TMP/extracted-md.nul"
+        MD_LINT_NUL="$HOOK_TMP/markdownlint-md.nul"
         mkdir -p "$MD_TMP"
         : >"$EXTRACTED_MD_NUL"
+        : >"$MD_LINT_NUL"
 
         if ! xargs -0 -I{} sh -c '
             parent=${3%/*}
@@ -84,7 +86,8 @@ if [ -s "$STAGED_MD_NUL" ]; then
             mkdir -p "$1/$parent" || exit 1
             git show ":$3" > "$1/$3" || exit 1
             printf "%s/%s\0" "$1" "$3" >> "$2"
-        ' sh "$MD_TMP" "$EXTRACTED_MD_NUL" {} <"$STAGED_MD_NUL" >"$STEP_LOG" 2>&1; then
+            printf ":%s/%s\0" "$1" "$3" >> "$4"
+        ' sh "$MD_TMP" "$EXTRACTED_MD_NUL" {} "$MD_LINT_NUL" <"$STAGED_MD_NUL" >"$STEP_LOG" 2>&1; then
             report_failure \
                 "staged Markdown の一時展開" \
                 "$STEP_LOG" \
@@ -112,10 +115,7 @@ if [ -s "$STAGED_MD_NUL" ]; then
                     "$STEP_LOG" \
                     "利用元リポジトリの devDependencies に markdownlint-cli2 を追加し、npm ci 等でインストールしてから再コミットしてください。"
             fi
-            if ! (
-                cd "$MD_TMP" &&
-                xargs -0 "$ROOT/node_modules/.bin/markdownlint-cli2" --config "$MD_CONFIG" --no-globs <"$STAGED_MD_NUL"
-            ) >"$STEP_LOG" 2>&1; then
+            if ! xargs -0 "$ROOT/node_modules/.bin/markdownlint-cli2" --config "$MD_CONFIG" --no-globs <"$MD_LINT_NUL" >"$STEP_LOG" 2>&1; then
                 report_failure \
                     "Markdown 規約検査" \
                     "$STEP_LOG" \

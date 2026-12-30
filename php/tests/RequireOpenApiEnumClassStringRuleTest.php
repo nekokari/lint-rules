@@ -27,12 +27,16 @@ final class RequireOpenApiEnumClassStringRuleTest extends RuleTestCase
             .')は enum である必要があります。enum でないクラスは参照できないため、enum 定義を参照してください。';
         $literalMessage = 'OpenApi\Attributes\Property の enum には BackedEnum を参照する形式を指定してください。'
             .'`SomeEnum::class` または `[SomeEnum::Case->value]` の形式を使用し、文字列リテラルや変数は使わないでください。';
+        $literalSchemaMessage = 'OpenApi\Attributes\Schema の enum には BackedEnum を参照する形式を指定してください。'
+            .'`SomeEnum::class` または `[SomeEnum::Case->value]` の形式を使用し、文字列リテラルや変数は使わないでください。';
 
         $this->analyse([
             __DIR__.'/data/app/Services/FixtureOpenApiEnumClassString.php',
         ], [
             [$nonEnumMessage, 30],
             [$literalMessage, 46],
+            [$literalMessage, 54],
+            [$literalSchemaMessage, 62],
         ]);
     }
 }

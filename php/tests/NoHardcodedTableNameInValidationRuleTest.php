@@ -40,6 +40,7 @@ Rule::exists('orders', 'id');
 Rule::unique(table: 'orders', column: 'id');
 Rule::exists(Order::class, 'id');
 Rule::unique(Order::class, 'id');
+Rule::exists(...);
 PHP,
         );
 

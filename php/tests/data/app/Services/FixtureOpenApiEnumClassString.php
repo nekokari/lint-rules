@@ -45,4 +45,28 @@ final class FixtureOpenApiEnumClassString
     {
         return new Property(property: 'kind', enum: ['standard']);
     }
+
+    /**
+     * 位置引数の文字列リテラルは違反になることを再現する。
+     */
+    public function positionalLiteralProperty(): Property
+    {
+        return new Property('kind', null, null, null, null, 'standard');
+    }
+
+    /**
+     * 位置引数の文字列リテラルは違反になることを再現する。
+     */
+    public function positionalLiteralSchema(): Schema
+    {
+        return new Schema(null, null, null, null, null, null, 'standard');
+    }
+
+    /**
+     * 位置引数の enum 参照は許可されることを再現する。
+     */
+    public function positionalValidSchema(): Schema
+    {
+        return new Schema(null, null, null, null, null, null, FixtureOpenApiVocabulary::class);
+    }
 }

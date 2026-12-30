@@ -60,6 +60,11 @@ final readonly class NoHardcodedTableNameInValidationRule implements Rule
             return [];
         }
 
+        $isFirstClassCallable = $node->isFirstClassCallable();
+        if ($isFirstClassCallable) {
+            return [];
+        }
+
         $tableArg = $this->findTableArgument($node);
         if (! $tableArg instanceof Arg) {
             return [];

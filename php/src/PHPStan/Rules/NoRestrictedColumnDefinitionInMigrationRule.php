@@ -50,6 +50,11 @@ final readonly class NoRestrictedColumnDefinitionInMigrationRule implements Rule
         }
 
         $methodName = $node->name->toString();
+        $isFirstClassCallable = $node->isFirstClassCallable();
+        if ($isFirstClassCallable) {
+            return [];
+        }
+
         $args = $node->getArgs();
         $argumentCount = count($args);
         $isLengthSpecifiedString = $methodName === 'string' && $argumentCount >= 2;

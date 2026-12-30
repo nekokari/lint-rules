@@ -57,6 +57,13 @@ final class SampleService
 
         return $translated;
     }
+
+    public function firstClassCallableCases(string $text): void
+    {
+        $lengthFunction = strlen(...);
+        $trimmed = trim(strlen(...));
+        $translated = strtoupper(__(...));
+    }
 }
 PHP,
         );
@@ -81,6 +88,7 @@ PHP,
             $this->analyse([$targetFile], [
                 [$condMessage, 13],
                 [$argMessage, 14],
+                [$argMessage, 24],
             ]);
             $this->analyse([$helperFile], []);
         } finally {
