@@ -1,14 +1,14 @@
 # lint-rules
 
-PHPStan のコメント系ルールと markdownlint のカスタムルールと ESLint プラグインと commitlint 共通設定と禁止語・CP932・Markdown サイズの CLI を提供する公開パッケージリポジトリである。
+PHPStan ルールと markdownlint カスタムルールと ESLint プラグインと commitlint 共通設定と禁止語・CP932・Markdown サイズの CLI を提供する公開パッケージである。
 
 ## 提供するルール
 
-- PHPStan のコメント系ルール6件とマイグレーションの `down` 禁止ルールと共通ヘルパーを `php/extensions` の NEON プリセットで提供する。
-- markdownlint のカスタムルール5件を提供する。ルール名は短い名前と `md-` 接頭辞の両方で設定できる。
+- PHPStan ルールと属性 Visitor と部分解析設定と共通ヘルパーを `php/extensions` の NEON プリセットで提供する。
+- markdownlint のカスタムルールを提供する。ルール名は短い名前と `md-` 接頭辞の両方で設定できる。
 - ESLint の `comment-no-parens` プラグインを提供する。
 - commitlint の共通設定を提供する。形式ルールは持たず、禁止語検査とカッコ禁止の検査だけを登録する。
-- 禁止語検査と CP932 検査と Markdown サイズ検査の CLI を `node_modules/.bin` の実行ファイルとして提供する。
+- 禁止語検査と CP932 検査と Markdown サイズ検査の CLI および共通 Git フック `hooks/pre-commit.sh`・`hooks/commit-msg.sh` を同梱する。
 
 ## バージョンと更新方針
 
@@ -29,19 +29,42 @@ Packagist への登録は行っていないため、利用元の `composer.json`
 }
 ```
 
-`composer update nekokari/lint-rules` を実行すると `vendor/nekokari/lint-rules` へ入り、`vendor/autoload.php` でクラスが自動オートロードされる。
+`composer update nekokari/lint-rules` で `vendor/nekokari/lint-rules` へ導入され自動オートロードされる。Laravel・Carbon・OpenAPI 系ルールを使う際は `composer.json` の `suggest` 対象を利用元で導入する。
 
 ## PHPStan への登録
 
-`phpstan.neon` の `includes` へ使うプリセットを追加する。`comment-rules.neon` はコメント系6ルールを登録し、`migration-no-down.neon` はマイグレーションの `down` 禁止ルールを登録するため、使う側だけを含める。
+`phpstan.neon` の `includes` へ使うプリセットを列挙する。プリセット間でサービスは重複しない。pre-commit の部分解析は利用元の `phpstan.neon` と `phpstan-partial-run.neon` を別ファイルで `includes` に並べて `method.unused`・`property.unused`・`constant.unused` を除外する。
 
 ```neon
 includes:
     - vendor/nekokari/lint-rules/php/extensions/comment-rules.neon
     - vendor/nekokari/lint-rules/php/extensions/migration-no-down.neon
+    - vendor/nekokari/lint-rules/php/extensions/coding-conventions.neon
+    - vendor/nekokari/lint-rules/php/extensions/migration-rules.neon
+    - vendor/nekokari/lint-rules/php/extensions/architecture-rules.neon
+    - vendor/nekokari/lint-rules/php/extensions/openapi-rules.neon
 ```
 
-設定できる項目は `excludedPaths` と `targetNamespaces` と `requireDocBlockDoc` と `maxDocBlockTextLengthDoc` と `maxDocBlockTextLength` と `noParenthesisDoc` と `noAdjacentDocBlockDoc` と `docBlockSentenceEndDoc` と `migrationPaths` であり、既定値は各プリセットファイルの `parameters.lintRules` に定義されている。
+提供する PHPStan ルールは `php/extensions` 配下の各プリセット NEON ファイルに定義されている。
+
+| プリセット | 概要 |
+| --- | --- |
+| `comment-rules.neon` | DocBlock・長さ・カッコ・連続・文末のコメント規約 |
+| `migration-no-down.neon` | マイグレーションの `down` 禁止 |
+| `coding-conventions.neon` | 記述・言語・PSR-4・テスト規約と `AttributeContextVisitor` |
+| `migration-rules.neon` | マイグレーションのコンテナ・データ操作・列型・時刻列の規約 |
+| `architecture-rules.neon` | DB 分離・層責務・Model・Data のアーキテクチャ規約 |
+| `openapi-rules.neon` | OpenAPI 属性の契約と日本語テキストの規約 |
+| `phpstan-partial-run.neon` | 部分解析の未使用誤検出の除外設定 |
+
+各ルールのカスタマイズ可能なパラメータは `parameters.lintRules` で上書きでき、キー・型・既定値は各プリセット NEON 内の `parametersSchema` と `parameters` を正とする。リストを置換する場合は末尾へ `!` を付けた `excludedPaths!` の形を使う。
+
+```neon
+parameters:
+    lintRules:
+        excludedPaths!: ['/build/', '/vendor/']
+        maxDocBlockTextLength: 80
+```
 
 ## JavaScript への導入
 
@@ -161,36 +184,38 @@ export default sharedConfig;
 
 ## pre-commit への組み込み
 
-初期準備として `composer install` と `npm ci` または `pnpm install` を実行し、`vendor` と `node_modules` を用意する。組み込みの主戦場は pre-commit であり、CI では既存の実行へ拡張として乗せる形にする。
+初期準備として `composer install` や `npm ci` または `pnpm install` を実行しておく。利用元の `devDependencies` には、Markdown 検査を行う場合は `markdownlint-cli2` を、コミット文検査を行う場合は `@commitlint/cli` を追加しておく。フックが実行するコマンドは利用元の `node_modules/.bin` にインストールされたものだけであり、未導入の場合はエラーで終了する。
 
-```yaml
-pre-commit:
-  commands:
-    forbidden-words:
-      run: node_modules/.bin/lint-rules-forbidden-words --staged
-    cp932:
-      run: node_modules/.bin/lint-rules-cp932 --staged
-    phpstan:
-      run: vendor/bin/phpstan analyse
-commit-msg:
-  commands:
-    commitlint:
-      run: node_modules/.bin/commitlint --edit {1}
-```
+PHPStan は `vendor/bin/phpstan` と `phpstan.neon` が存在し、かつ staged な `.php` ファイルがある場合に実行する。どちらかのファイルが無いリポジトリでは PHPStan のステップは実行されない。
 
-`@commitlint/cli` が未導入の場合は `npx --yes @commitlint/cli@21` で実行できる。`.githooks` から呼ぶ場合も同じコマンドを使う。
+`.githooks/pre-commit` は共通スクリプトを呼ぶ数行だけにするのが推奨形であり、フロント系リポジトリではパスを `node_modules/@nekokari/lint-rules/hooks/pre-commit.sh` に読み替える。利用元の固有チェックを併用する場合は `set -e` の下で共通スクリプトを先に呼び、`exec` でプロセスを置換すると後続行が実行されないため `sh` で呼び出して後ろへ固有コマンドを続ける。
 
 ```sh
 #!/bin/sh
 set -e
-node_modules/.bin/lint-rules-forbidden-words --staged
-node_modules/.bin/lint-rules-cp932 --staged
-vendor/bin/phpstan analyse
+sh vendor/nekokari/lint-rules/hooks/pre-commit.sh
+# 固有チェックを続ける例: vendor/bin/pint --test
 ```
+
+`.githooks/commit-msg` も共通スクリプトへ引数を渡すだけでよく、パッケージ内蔵設定を使うため利用元に `commitlint.config.mjs` を置く必要はない。利用元ルートに `commitlint.config.mjs` を置いた場合はそちらが優先される。
 
 ```sh
 #!/bin/sh
-exec npx --yes @commitlint/cli@21 --edit "$1"
+set -e
+sh vendor/nekokari/lint-rules/hooks/commit-msg.sh "$@"
+```
+
+`lefthook.yml` を使うリポジトリでも同じスクリプトを呼び出す。
+
+```yaml
+pre-commit:
+  commands:
+    lint-rules:
+      run: sh node_modules/@nekokari/lint-rules/hooks/pre-commit.sh
+commit-msg:
+  commands:
+    commitlint:
+      run: sh node_modules/@nekokari/lint-rules/hooks/commit-msg.sh {1}
 ```
 
 ## 開発

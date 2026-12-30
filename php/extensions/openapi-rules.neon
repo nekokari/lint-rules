@@ -1,0 +1,101 @@
+parametersSchema:
+    lintRules: structure({
+        excludedPaths: listOf(string()),
+        targetNamespaces: listOf(string()),
+        requireDocBlockDoc: string(),
+        maxDocBlockTextLengthDoc: string(),
+        maxDocBlockTextLength: int(),
+        noParenthesisDoc: string(),
+        noAdjacentDocBlockDoc: string(),
+        docBlockSentenceEndDoc: string(),
+        migrationPaths: listOf(string()),
+        apiConventionsDoc: string(),
+        migrationDoc: string(),
+        testingDoc: string(),
+        testPaths: listOf(string()),
+        noCallExcludedPaths: listOf(string()),
+        noCallAllowedFunctions: listOf(string()),
+        helperFileSuffixes: listOf(string()),
+        disallowConfigReadExcludedPaths: listOf(string()),
+        minNewAttributeArguments: int(),
+        minCallArguments: int(),
+        maxLineLength: int(),
+        maxLineLengthExcludedPaths: listOf(string()),
+        maxLineLengthStringExemptPaths: listOf(string()),
+        maxFileLines: int(),
+        maxFileLinesExcludedPaths: listOf(string()),
+        streamWrapperClassSuffix: string(),
+        streamWrapperPaths: listOf(string()),
+        enumResolverDirectory: string(),
+        httpTestMethods: listOf(string()),
+        oneTimeCommandDir: string(),
+        migrationTimestampMinDate: string(),
+        migrationRequiredTimestampLines: listOf(string()),
+        controllerAndServiceDirs: listOf(string()),
+        servicesDirs: listOf(string()),
+        interactorSuffix: string(),
+        dataDirs: listOf(string()),
+        repositoryDirs: listOf(string()),
+        autoDatetimeColumns: listOf(string()),
+    })
+
+parameters:
+    lintRules:
+        excludedPaths: ['/build/']
+        targetNamespaces: ["App\\"]
+        requireDocBlockDoc: 'docs/rules/api-conventions.md'
+        maxDocBlockTextLengthDoc: 'docs/rules/quality.md'
+        maxDocBlockTextLength: 100
+        noParenthesisDoc: 'docs/rules/quality.md'
+        noAdjacentDocBlockDoc: 'docs/rules/api-conventions.md'
+        docBlockSentenceEndDoc: 'docs/rules/quality.md'
+        migrationPaths: ['/database/migrations/']
+        apiConventionsDoc: 'docs/rules/api-conventions.md'
+        migrationDoc: 'docs/rules/migration.md'
+        testingDoc: 'AGENTS.md'
+        testPaths: ['/tests/']
+        noCallExcludedPaths: ['/tests/', '/config/', '/routes/']
+        noCallAllowedFunctions: ['__']
+        helperFileSuffixes: ['app/Helpers/helpers.php']
+        disallowConfigReadExcludedPaths: ['/tests/', '/config/', '/routes/']
+        minNewAttributeArguments: 3
+        minCallArguments: 4
+        maxLineLength: 120
+        maxLineLengthExcludedPaths: ['/lang/']
+        maxLineLengthStringExemptPaths: ['/database/seeders/', '/database/factories/', '/build/OpenApi/']
+        maxFileLines: 600
+        maxFileLinesExcludedPaths: ['/lang/']
+        streamWrapperClassSuffix: 'StreamWrapper'
+        streamWrapperPaths: ['/tests/Unit/Utilities/', "\\tests\\Unit\\Utilities\\"]
+        enumResolverDirectory: 'app/EnumResolvers'
+        httpTestMethods: ['getJson', 'postJson', 'putJson', 'patchJson', 'deleteJson']
+        oneTimeCommandDir: 'app/Console/Commands/OneTime/'
+        migrationTimestampMinDate: '2026_12_04'
+        migrationRequiredTimestampLines: [
+            '$table->timestamp(''created_at'')->nullable(false)->comment(''作成日時'');',
+            '$table->timestamp(''updated_at'')->nullable(false)->comment(''更新日時'');',
+        ]
+        controllerAndServiceDirs: ['/app/Http/Controllers/', '/app/Services/']
+        servicesDirs: ['/app/Services/']
+        interactorSuffix: 'Interactor'
+        dataDirs: ['/app/Data/']
+        repositoryDirs: ['/app/Repositories/']
+        autoDatetimeColumns: ['created_at', 'updated_at', 'deleted_at']
+
+services:
+    -
+        class: Nekokari\LintRules\PHPStan\Rules\RequireOpenApiExampleRule
+        tags:
+            - phpstan.rules.rule
+    -
+        class: Nekokari\LintRules\PHPStan\Rules\RequireOpenApiEnumClassStringRule
+        tags:
+            - phpstan.rules.rule
+    -
+        class: Nekokari\LintRules\PHPStan\Rules\RequireOpenApiOperationIdRule
+        tags:
+            - phpstan.rules.rule
+    -
+        class: Nekokari\LintRules\PHPStan\Rules\RequireOpenApiJapaneseTextRule
+        tags:
+            - phpstan.rules.rule
