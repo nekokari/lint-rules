@@ -45,12 +45,12 @@ includes:
 
 ## JavaScript への導入
 
-利用元の `package.json` の `devDependencies` へ次を指定し、`npm install` または `pnpm install` を実行する。
+利用元の `package.json` の `devDependencies` へ次を指定し、`npm install` または `pnpm install` を実行する。`semver:` 付きの指定では `npm update` で範囲内の新しい版へ移動でき、固定したい場合はタグを直接指定する。
 
 ```json
 {
   "devDependencies": {
-    "@nekokari/lint-rules": "github:nekokari/lint-rules#v1.0.0"
+    "@nekokari/lint-rules": "github:nekokari/lint-rules#semver:^1.0.0"
   }
 }
 ```
@@ -182,6 +182,7 @@ commit-msg:
 
 ```sh
 #!/bin/sh
+set -e
 node_modules/.bin/lint-rules-forbidden-words --staged
 node_modules/.bin/lint-rules-cp932 --staged
 vendor/bin/phpstan analyse

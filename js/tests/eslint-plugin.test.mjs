@@ -58,4 +58,28 @@ describe('comment-no-parens rule', () => {
     assert.equal(plugin.meta.version, '1.0.0');
     assert.ok(plugin.rules['comment-no-parens']);
   });
+
+  it('複数行コメントの2行目以降はその行内の位置で報告する', () => {
+    const messages = verify('const value = 1; /*\n * （補足）である。\n */\n');
+    assert.equal(messages.length, 1);
+    assert.equal(messages[0].line, 2);
+    assert.equal(messages[0].column, 4);
+
+    const firstLine = verify('/* 補足 (x) である。 */\n');
+    assert.equal(firstLine[0].line, 1);
+    assert.equal(firstLine[0].column, 7);
+  });
+
+  it('allowCodeSpans で複数行コードスパンの行数を保つ', () => {
+    const code = ['/*', ' * `call(', ' * )`', ' * 説明（補足）である', ' */'].join('\n') + '\n';
+    const messages = verify(code, { allowCodeSpans: true });
+    assert.equal(messages.length, 1);
+    assert.equal(messages[0].line, 4);
+  });
+
+  it('型注釈の波括弧だけをマスクし説明文の波括弧はマスクしない', () => {
+    assert.equal(count('/** @param {string} $value 説明 {補足（禁止）}である。 */\n'), 1);
+    assert.equal(count('/** @param {Closure(int): void} $callback の説明である。 */\n'), 0);
+  });
+
 });
