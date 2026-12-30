@@ -183,3 +183,23 @@ test('リスト記号で始まるフェンス内は検査せず閉じ後は通�
 
     assert.deepEqual(findBrokenTables(lines), [3]);
 });
+
+test('リスト記号で始まる行は終了フェンスとして扱わない', () => {
+    const lines = [
+        '```text',
+        '- ```',
+        '| A | B |',
+        '```',
+    ];
+
+    assert.deepEqual(findBrokenTables(lines), []);
+});
+
+test('4 スペースインデントのリスト記号行はフェンス開始として扱わない', () => {
+    const lines = [
+        '    - ```text',
+        '| A | B |',
+    ];
+
+    assert.deepEqual(findBrokenTables(lines), [1]);
+});

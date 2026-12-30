@@ -28,9 +28,9 @@ export const OK_EXAMPLE = [
 
 export const MESSAGE = [WHY, HOW_TO_FIX, NG_EXAMPLE, OK_EXAMPLE].join('\n')
 
-const fenceRe = /^(?: {0,3}|\s*(?:[-+*]|\d{1,9}[.)])\s+)(`{3,}(?=[^`]*$)|~{3,})/;
+const fenceRe = /^(?: {0,3}(?:(?:[-+*]|\d{1,9}[.)])\s+)?)(`{3,}(?=[^`]*$)|~{3,})/;
 // 終了フェンスは CommonMark により情報文字列を持てないため、マーカー後に空白のみを許す
-const closingFenceRe = /^(?: {0,3}|\s*(?:[-+*]|\d{1,9}[.)])\s+)(`{3,}|~{3,})\s*$/;
+const closingFenceRe = /^ {0,3}(`{3,}|~{3,})\s*$/;
 // 行頭のインデントは空白のみ許容する(タブはインデントコードブロックでテーブル行ではない)
 const tableRowRe = /^ {0,3}\|/;
 const quoteRe = /^\s{0,3}>/;

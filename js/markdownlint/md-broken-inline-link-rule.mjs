@@ -95,6 +95,7 @@ export function findBrokenInlineLinks(lines, codeRanges = []) {
     let fenceMarker = '';
     let fenceLength = 0;
     let prev = 'blank';
+    let listBodyIndent = -1;
     const codeLines = new Set();
     for (const [rangeStart, rangeEnd] of codeRanges) {
         for (let lineIndex = rangeStart; lineIndex < rangeEnd; lineIndex++) {
@@ -107,6 +108,15 @@ export function findBrokenInlineLinks(lines, codeRanges = []) {
         if (codeLines.has(i)) {
             prev = 'fence';
             continue;
+        }
+        const indent = line.length - line.trimStart().length;
+        if (!inFence && line.trim() !== '') {
+            const markerMatch = /^([ ]{0,3}(?:[-+*]|\d{1,9}[.)])[ \t]+)\S/.exec(line);
+            if (markerMatch !== null) {
+                listBodyIndent = markerMatch[1].length;
+            } else if (listBodyIndent >= 0 && indent < listBodyIndent) {
+                listBodyIndent = -1;
+            }
         }
         if (fenceRe.test(line)) {
             if (inFence) {
@@ -133,7 +143,13 @@ export function findBrokenInlineLinks(lines, codeRanges = []) {
             prev = 'blank';
             continue;
         }
-        if (indentedRe.test(line) && (prev === 'blank' || prev === 'indented' || prev === 'fence' || prev === 'block')) {
+        const inListParagraph =
+            listBodyIndent >= 0 && indent >= listBodyIndent && indent < listBodyIndent + 4;
+        if (
+            indentedRe.test(line) &&
+            !inListParagraph &&
+            (prev === 'blank' || prev === 'indented' || prev === 'fence' || prev === 'block')
+        ) {
             prev = 'indented';
             continue;
         }

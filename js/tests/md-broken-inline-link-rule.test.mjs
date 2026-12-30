@@ -264,3 +264,21 @@ test('入れ子リスト内のインデントされたフェンス内部は検�
 
     assert.deepEqual(await violationsOf(rule, fixture), []);
 });
+
+test('リスト内フェンス直後のインデント行は本文として検査する', async () => {
+    const fixture = ['- a', '  - b', '    ```text', '    sample', '    ``` ', '    [x](broken'].join('\n');
+
+    assert.deepEqual(await violationsOf(rule, fixture), [6]);
+});
+
+test('リスト項目内の空行直後のインデント行は段落継続として検査する', async () => {
+    const fixture = ['- a', '', '    [x](broken'].join('\n');
+
+    assert.deepEqual(await violationsOf(rule, fixture), [3]);
+});
+
+test('リスト外の空行直後のインデント行はインデントコードとして検査しない', () => {
+    const lines = ['段落', '', '    [x](broken'];
+
+    assert.deepEqual(findBrokenInlineLinks(lines), []);
+});
