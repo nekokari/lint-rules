@@ -1,0 +1,167 @@
+parametersSchema:
+    lintRules: structure({
+        excludedPaths: listOf(string()),
+        targetNamespaces: listOf(string()),
+        requireDocBlockDoc: string(),
+        maxDocBlockTextLengthDoc: string(),
+        maxDocBlockTextLength: int(),
+        noParenthesisDoc: string(),
+        noAdjacentDocBlockDoc: string(),
+        docBlockSentenceEndDoc: string(),
+        migrationPaths: listOf(string()),
+        apiConventionsDoc: string(),
+        migrationDoc: string(),
+        adminApiDoc: string(),
+        testingDoc: string(),
+        testPaths: listOf(string()),
+        fixtureDataPaths: listOf(string()),
+        noCallExcludedPaths: listOf(string()),
+        noCallAllowedFunctions: listOf(string()),
+        helperFileSuffixes: listOf(string()),
+        disallowConfigReadExcludedPaths: listOf(string()),
+        minNewAttributeArguments: int(),
+        minCallArguments: int(),
+        maxLineLength: int(),
+        maxLineLengthExcludedPaths: listOf(string()),
+        maxLineLengthStringExemptPaths: listOf(string()),
+        maxFileLines: int(),
+        maxFileLinesExcludedPaths: listOf(string()),
+        streamWrapperClassSuffix: string(),
+        streamWrapperPaths: listOf(string()),
+        enumResolverDirectory: string(),
+        httpTestMethods: listOf(string()),
+        oneTimeCommandDir: string(),
+        migrationTimestampMinDate: string(),
+        migrationRequiredTimestampLines: listOf(string()),
+        controllerAndServiceDirs: listOf(string()),
+        servicesDirs: listOf(string()),
+        interactorSuffix: string(),
+        dataDirs: listOf(string()),
+        repositoryDirs: listOf(string()),
+        modelsNamespaces: listOf(string()),
+        autoDatetimeColumns: listOf(string()),
+        publishedAtField: string(),
+        rowScopeQueryClass: string(),
+        rowScopeAllowedCallerClasses: listOf(string()),
+        frontViewableConditionClass: string(),
+        frontViewableAllowedHttpDirs: listOf(string()),
+        frontViewableAllowedInteractorSuffix: string(),
+        seqOrderServiceClass: string(),
+        sortOrderExemptClasses: listOf(string()),
+        sortOrderColumns: listOf(string()),
+        openApiPropertyFormatEnum: string(),
+        openApiAllowedFormats: listOf(string()),
+        openApiDummyRequestBodyClass: string(),
+        openApiEmptyRequestBodyClass: string(),
+        openApiAdminControllerDirs: listOf(string()),
+        openApiSecurityRefClass: string(),
+    })
+
+parameters:
+    lintRules:
+        excludedPaths: ['/build/']
+        targetNamespaces: ["App\\"]
+        requireDocBlockDoc: 'docs/rules/api-conventions.md'
+        maxDocBlockTextLengthDoc: 'docs/rules/quality.md'
+        maxDocBlockTextLength: 100
+        noParenthesisDoc: 'docs/rules/quality.md'
+        noAdjacentDocBlockDoc: 'docs/rules/api-conventions.md'
+        docBlockSentenceEndDoc: 'docs/rules/quality.md'
+        migrationPaths: ['/database/migrations/']
+        apiConventionsDoc: 'docs/rules/api-conventions.md'
+        migrationDoc: 'docs/rules/migration.md'
+        adminApiDoc: 'docs/rules/admin-api.md'
+        testingDoc: 'AGENTS.md'
+        testPaths: ['/tests/']
+        fixtureDataPaths: ['tests/Unit/PHPStan/data', 'php/tests/data']
+        noCallExcludedPaths: ['/tests/', '/config/', '/routes/']
+        noCallAllowedFunctions: ['__']
+        helperFileSuffixes: ['app/Helpers/helpers.php']
+        disallowConfigReadExcludedPaths: ['/tests/', '/config/', '/routes/']
+        minNewAttributeArguments: 3
+        minCallArguments: 4
+        maxLineLength: 120
+        maxLineLengthExcludedPaths: ['/lang/']
+        maxLineLengthStringExemptPaths: ['/database/seeders/', '/database/factories/', '/build/OpenApi/']
+        maxFileLines: 600
+        maxFileLinesExcludedPaths: ['/lang/']
+        streamWrapperClassSuffix: 'StreamWrapper'
+        streamWrapperPaths: ['/tests/Unit/Utilities/', "\\tests\\Unit\\Utilities\\"]
+        enumResolverDirectory: 'app/EnumResolvers'
+        httpTestMethods: ['getJson', 'postJson', 'putJson', 'patchJson', 'deleteJson']
+        oneTimeCommandDir: 'app/Console/Commands/OneTime/'
+        migrationTimestampMinDate: '2026_12_04'
+        migrationRequiredTimestampLines: [
+            '$table->timestamp(''created_at'')->nullable(false)->comment(''作成日時'');',
+            '$table->timestamp(''updated_at'')->nullable(false)->comment(''更新日時'');',
+        ]
+        controllerAndServiceDirs: ['/app/Http/Controllers/', '/app/Services/']
+        servicesDirs: ['/app/Services/']
+        interactorSuffix: 'Interactor'
+        dataDirs: ['/app/Data/']
+        repositoryDirs: ['/app/Repositories/']
+        modelsNamespaces: ["App\\Models\\"]
+        autoDatetimeColumns: ['created_at', 'updated_at', 'deleted_at']
+        publishedAtField: 'published_at'
+        rowScopeQueryClass: "App\\Repositories\\AdminCrud\\AdminCrudRepositoryQuery"
+        rowScopeAllowedCallerClasses: [
+            "App\\Services\\AdminCrud\\Interactor\\StoreInteractor",
+            "App\\Services\\AdminCrud\\Interactor\\UpdateInteractor",
+            "App\\Services\\AdminCrud\\Interactor\\PatchInteractor",
+            "App\\Services\\AdminCrud\\Interactor\\SingletonSaveInteractor",
+            "App\\Services\\AdminCrud\\Interactor\\CopyInteractor",
+            "App\\Services\\AdminCrud\\AdminResourceMutation",
+            "App\\Services\\AdminCrud\\RecordTitleResolver",
+            "App\\Services\\Approval\\ApprovalApprover",
+        ]
+        frontViewableConditionClass: "App\\Services\\FrontViewable\\FrontViewableCondition"
+        frontViewableAllowedHttpDirs: ['/app/Http/']
+        frontViewableAllowedInteractorSuffix: 'Interactor.php'
+        seqOrderServiceClass: "App\\Services\\SeqOrder\\SeqOrderService"
+        sortOrderExemptClasses: [
+            "App\\Services\\SeqOrder\\SeqOrderService",
+            "App\\Repositories\\AdminCrud\\QuerySortApplicator",
+        ]
+        sortOrderColumns: ['sort_order', 'seq']
+        openApiPropertyFormatEnum: "Build\\OpenApi\\OpenApiPropertyFormat"
+        openApiAllowedFormats: []
+        openApiDummyRequestBodyClass: "App\\Documentation\\OpenApi\\Request\\DummyJsonRequestBody"
+        openApiEmptyRequestBodyClass: "App\\Documentation\\OpenApi\\Request\\EmptyJsonRequestBody"
+        openApiAdminControllerDirs: ['/app/Http/Controllers/Admin/']
+        openApiSecurityRefClass: 'AdminOpenApiRef'
+
+services:
+    -
+        class: Nekokari\LintRules\PHPStan\Rules\NoAppContainerInMigrationRule
+        arguments:
+            migrationPaths: %lintRules.migrationPaths%
+            oneTimeCommandDir: %lintRules.oneTimeCommandDir%
+        tags:
+            - phpstan.rules.rule
+    -
+        class: Nekokari\LintRules\PHPStan\Rules\NoDataManipulationInMigrationRule
+        arguments:
+            migrationPaths: %lintRules.migrationPaths%
+        tags:
+            - phpstan.rules.rule
+    -
+        class: Nekokari\LintRules\PHPStan\Rules\NoRestrictedColumnDefinitionInMigrationRule
+        arguments:
+            migrationPaths: %lintRules.migrationPaths%
+        tags:
+            - phpstan.rules.rule
+    -
+        class: Nekokari\LintRules\PHPStan\Rules\NoMultipleDropIfExistsInUpMigrationRule
+        arguments:
+            migrationPaths: %lintRules.migrationPaths%
+            docReference: %lintRules.migrationDoc%
+        tags:
+            - phpstan.rules.rule
+    -
+        class: Nekokari\LintRules\PHPStan\Rules\RequireNotNullTimestampsInMigrationRule
+        arguments:
+            migrationPaths: %lintRules.migrationPaths%
+            minTargetDate: %lintRules.migrationTimestampMinDate%
+            requiredLines: %lintRules.migrationRequiredTimestampLines%
+        tags:
+            - phpstan.rules.rule

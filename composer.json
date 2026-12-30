@@ -10,6 +10,13 @@
     "require-dev": {
         "phpunit/phpunit": "^12.0"
     },
+    "suggest": {
+        "illuminate/database": "Laravel マイグレーションおよび Eloquent 層ルールを利用元プロジェクトで適用する場合に利用元側で導入する",
+        "larastan/larastan": "Laravel ファサードおよび Eloquent 型解決を伴うルールを利用元プロジェクトで適用する場合に利用元側で導入する",
+        "nesbot/carbon": "Carbon 日時ルールを利用元プロジェクトで適用する場合に利用元側で導入する",
+        "spatie/laravel-data": "Data クラスの MergeValidationRules ルールを利用元プロジェクトで適用する場合に利用元側で導入する",
+        "zircote/swagger-php": "OpenAPI 属性ルールを利用元プロジェクトで適用する場合に利用元側で導入する"
+    },
     "autoload": {
         "psr-4": {
             "Nekokari\\LintRules\\": "php/src/"

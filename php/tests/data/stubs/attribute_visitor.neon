@@ -1,0 +1,5 @@
+services:
+    -
+        class: Nekokari\LintRules\PHPStan\NodeVisitor\AttributeContextVisitor
+        tags:
+            - phpstan.parser.richParserNodeVisitor

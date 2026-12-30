@@ -1,0 +1,13 @@
+# pre-commit の部分解析向け独立プリセット。
+# 利用元の phpstan.neon と併用して staged ファイルのみ解析する際の未使用シンボル偽陽性を除外する。
+parameters:
+    ignoreErrors:
+        -
+            identifier: method.unused
+            reportUnmatched: false
+        -
+            identifier: property.unused
+            reportUnmatched: false
+        -
+            identifier: constant.unused
+            reportUnmatched: false
