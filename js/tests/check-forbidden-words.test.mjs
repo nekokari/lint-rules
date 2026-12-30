@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { describe, it } from 'node:test';
+
+const repoRoot = resolve(import.meta.dirname, '../..');
+const forbiddenCli = join(repoRoot, 'js/cli/check-forbidden-words.mjs');
+
+function withTempGitRepo(configJson, fn) {
+  const dir = mkdtempSync(join(tmpdir(), 'lint-rules-test-'));
+  try {
+    spawnSync('git', ['init', '--quiet', '--initial-branch=main'], { cwd: dir });
+    writeFileSync(join(dir, 'lint-rules.config.json'), JSON.stringify(configJson));
+    fn(dir);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+const runCli = (cwd, args = []) => spawnSync(process.execPath, [forbiddenCli, ...args], { cwd, encoding: 'utf8' });
+
+const addFile = (cwd, name, content) => {
+  writeFileSync(join(cwd, name), content);
+  spawnSync('git', ['add', name], { cwd });
+};
+
+describe('check-forbidden-words CLI', () => {
+  it('ベース禁止語を全分類で検出する', () => {
+    withTempGitRepo({}, (cwd) => {
+      addFile(cwd, 'capability.md', 'TODO と FIXME と かつて と 廃止 と 移行済み と 今回 と この PR の説明。\n');
+      addFile(cwd, 'plan.md', '将来と生じた時点の話。\n');
+      addFile(cwd, 'timeline.md', '現状は一旦暫定で従来のまま。\n');
+      addFile(cwd, 'declaration.md', 'その機能は実装しない。\n');
+      addFile(cwd, 'jargon.md', '正本は効く。発呼と壁時計と深度と供給と束縛と射影と投影と写し。\n');
+      const result = runCli(cwd);
+      assert.equal(result.status, 1, result.stderr);
+      for (const word of ['TODO', 'FIXME', '将来', '現状', '一旦', '暫定', '従来', '実装しない', '正本', '効く', '供給', '束縛', '射影', '投影', '写し']) {
+        assert.ok(result.stderr.includes(word), `${word} が報告されること`);
+      }
+    });
+  });
+
+  it('warmUp と描写 は誤検出しない', () => {
+    withTempGitRepo({}, (cwd) => {
+      addFile(cwd, 'api.php', "<?php\n// warmUp と warmResourceSchemas を呼ぶ。\n// 状況を描写する処理である。\n");
+      const result = runCli(cwd);
+      assert.equal(result.status, 0, result.stderr);
+    });
+  });
+
+  it('単独の warm は大小文字を問わず検出する', () => {
+    withTempGitRepo({}, (cwd) => {
+      addFile(cwd, 'cache.md', 'Warm したキャッシュを使う。\n');
+      const result = runCli(cwd);
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /Warm/);
+    });
+  });
+
+  it('extra 追加語を検出し exclude パスは対象外にする', () => {
+    withTempGitRepo({ forbiddenWords: { extra: ['WordPress'], exclude: ['docs/excluded.md'] } }, (cwd) => {
+      mkdirSync(join(cwd, 'docs'), { recursive: true });
+      addFile(cwd, 'docs/excluded.md', 'WordPress。\n');
+      addFile(cwd, 'docs-note.md', '通常の記述。\n');
+      const excluded = runCli(cwd);
+      assert.equal(excluded.status, 0, excluded.stderr);
+
+      addFile(cwd, 'note.md', 'WordPress の記述。\n');
+      const detected = runCli(cwd);
+      assert.equal(detected.status, 1);
+      assert.match(detected.stderr, /WordPress/);
+    });
+  });
+
+  it('lint-rules.config.json 自身は常時除外される', () => {
+    withTempGitRepo({ forbiddenWords: { extra: ['暫定'] } }, (cwd) => {
+      addFile(cwd, 'note.md', '通常の記述。\n');
+      const result = runCli(cwd);
+      assert.equal(result.status, 0, result.stderr);
+    });
+  });
+
+  it('--staged はインデックスを検査する', () => {
+    withTempGitRepo({ forbiddenWords: { extra: ['WordPress'] } }, (cwd) => {
+      addFile(cwd, 'guide.md', '# 正常な仕様記述\n');
+      spawnSync('git', ['add', 'guide.md', 'lint-rules.config.json'], { cwd });
+      writeFileSync(join(cwd, 'guide.md'), '# 暫定の記述\n');
+      const pass = runCli(cwd, ['--staged']);
+      assert.equal(pass.status, 0, pass.stderr);
+
+      spawnSync('git', ['add', 'guide.md'], { cwd });
+      const fail = runCli(cwd, ['--staged']);
+      assert.equal(fail.status, 1);
+      assert.match(fail.stderr + fail.stdout, /暫定/);
+    });
+  });
+
+  it('未知の引数は exit 2 になる', () => {
+    withTempGitRepo({}, (cwd) => {
+      const result = runCli(cwd, ['--unknown']);
+      assert.equal(result.status, 2);
+    });
+  });
+});

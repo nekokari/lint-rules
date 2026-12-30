@@ -1,0 +1,12 @@
+includes:
+    - php/extensions/comment-rules.neon
+    - php/extensions/migration-no-down.neon
+
+parameters:
+    level: max
+    paths:
+        - php/src
+        - php/tests
+    excludePaths:
+        - php/tests/data
+    reportUnmatchedIgnoredErrors: true

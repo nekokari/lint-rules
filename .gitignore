@@ -1,0 +1,5 @@
+/.cache/
+/node_modules/
+/vendor/
+php/revision.neon
+.markdownlint-generated.jsonc

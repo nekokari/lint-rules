@@ -1,0 +1,40 @@
+{
+  "forbiddenWords": {
+    "exclude": [
+      "lint-rules.config.json",
+      ".coderabbit.yaml",
+      "js/tests/**",
+      "php/tests/**",
+      "rules-base/**"
+    ]
+  },
+  "cp932": {
+    "exclude": [
+      "js/tests/**",
+      "php/tests/**",
+      "rules-base/**",
+      ".cache/**",
+      "node_modules/**",
+      "vendor/**"
+    ]
+  },
+  "commitlint": {
+    "forbiddenWords": true,
+    "noParens": false
+  },
+  "markdown": {
+    "fileSizeCheck": {
+      "maxChars": 10000,
+      "agentsMaxLines": 150,
+      "exclude": [
+        "vendor/**",
+        "node_modules/**",
+        ".agents/**",
+        ".cache/**",
+        "js/tests/**",
+        "php/tests/**",
+        "rules-base/**"
+      ]
+    }
+  }
+}

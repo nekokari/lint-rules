@@ -1,0 +1,76 @@
+name: Shared Lint
+
+on:
+  workflow_call:
+    inputs:
+      node-version:
+        description: 'Node.js メジャーバージョン'
+        required: false
+        type: string
+        default: '24'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Lint Rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout caller repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Checkout nekokari/lint-rules
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          repository: nekokari/lint-rules
+          ref: ${{ github.repository == 'nekokari/lint-rules' && github.sha || 'main' }}
+          path: .cache/lint-rules
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v4
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: npm
+          cache-dependency-path: .cache/lint-rules/package-lock.json
+
+      - name: Install lint-rules runner dependencies
+        run: npm ci --prefix .cache/lint-rules --ignore-scripts --no-audit --no-fund
+
+      - name: Check forbidden words
+        run: node .cache/lint-rules/js/cli/check-forbidden-words.mjs
+
+      - name: Check CP932 character set
+        run: node .cache/lint-rules/js/cli/check-cp932.mjs
+
+      - name: Lint Markdown rules and file sizes
+        run: |
+          node .cache/lint-rules/js/cli/run-markdownlint.mjs
+          node .cache/lint-rules/js/cli/md-file-size-check.mjs
+
+      - name: Check commit messages (commitlint)
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          PUSH_HEAD_SHA: ${{ github.sha }}
+        run: |
+          COMMITLINT=".cache/lint-rules/node_modules/.bin/commitlint"
+          CONFIG=".cache/lint-rules/js/commitlint/commitlint.config.mjs"
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            if ! git cat-file -e "${PR_BASE_SHA}^{commit}" 2>/dev/null || ! git cat-file -e "${PR_HEAD_SHA}^{commit}" 2>/dev/null; then
+              git fetch --no-tags origin "$PR_BASE_SHA" "$PR_HEAD_SHA"
+            fi
+            "$COMMITLINT" --config "$CONFIG" --from "$PR_BASE_SHA" --to "$PR_HEAD_SHA"
+          elif [ "$EVENT_NAME" = "push" ] && [ "$PUSH_BEFORE_SHA" != "0000000000000000000000000000000000000000" ] && git cat-file -e "${PUSH_BEFORE_SHA}^{commit}" 2>/dev/null; then
+            "$COMMITLINT" --config "$CONFIG" --from "$PUSH_BEFORE_SHA" --to "$PUSH_HEAD_SHA"
+          else
+            git log -1 --format=%B HEAD | "$COMMITLINT" --config "$CONFIG"
+          fi

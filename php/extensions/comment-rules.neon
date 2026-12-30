@@ -1,0 +1,67 @@
+parametersSchema:
+    lintRules: structure({
+        excludedPaths: listOf(string()),
+        targetNamespaces: listOf(string()),
+        requireDocBlockDoc: string(),
+        maxDocBlockTextLengthDoc: string(),
+        maxDocBlockTextLength: int(),
+        noParenthesisDoc: string(),
+        noAdjacentDocBlockDoc: string(),
+        docBlockSentenceEndDoc: string(),
+        migrationPaths: listOf(string()),
+    })
+
+parameters:
+    lintRules:
+        excludedPaths: ['/build/']
+        targetNamespaces: ["App\\"]
+        requireDocBlockDoc: 'docs/rules/api-conventions.md'
+        maxDocBlockTextLengthDoc: 'docs/rules/quality.md'
+        maxDocBlockTextLength: 100
+        noParenthesisDoc: 'docs/rules/quality.md'
+        noAdjacentDocBlockDoc: 'docs/rules/api-conventions.md'
+        docBlockSentenceEndDoc: 'docs/rules/quality.md'
+        migrationPaths: ['/database/migrations/']
+
+services:
+    -
+        class: Nekokari\LintRules\PHPStan\Rules\RequireDocBlockRule
+        arguments:
+            targetNamespaces: %lintRules.targetNamespaces%
+            docReference: %lintRules.requireDocBlockDoc%
+        tags:
+            - phpstan.rules.rule
+    -
+        class: Nekokari\LintRules\PHPStan\Rules\MaxDocBlockTextLengthRule
+        arguments:
+            excludedPaths: %lintRules.excludedPaths%
+            docReference: %lintRules.maxDocBlockTextLengthDoc%
+            maxLength: %lintRules.maxDocBlockTextLength%
+        tags:
+            - phpstan.rules.rule
+    -
+        class: Nekokari\LintRules\PHPStan\Rules\NoParenthesisInCommentRule
+        arguments:
+            excludedPaths: %lintRules.excludedPaths%
+            docReference: %lintRules.noParenthesisDoc%
+        tags:
+            - phpstan.rules.rule
+    -
+        class: Nekokari\LintRules\PHPStan\Rules\NoAdjacentDocBlockRule
+        arguments:
+            docReference: %lintRules.noAdjacentDocBlockDoc%
+        tags:
+            - phpstan.rules.rule
+    -
+        class: Nekokari\LintRules\PHPStan\Rules\RequireDocBlockSentenceEndRule
+        arguments:
+            excludedPaths: %lintRules.excludedPaths%
+            docReference: %lintRules.docBlockSentenceEndDoc%
+        tags:
+            - phpstan.rules.rule
+    -
+        class: Nekokari\LintRules\PHPStan\Rules\RequireLineCommentSentenceEndRule
+        arguments:
+            excludedPaths: %lintRules.excludedPaths%
+        tags:
+            - phpstan.rules.rule

@@ -1,0 +1,19 @@
+{
+  "config": {
+    "default": false,
+    "table-integrity": true,
+    "no-soft-wrap": true,
+    "broken-inline-link": true,
+    "bullet-list-limit": true,
+    "no-parens": true
+  },
+  "customRules": [
+    "./js/markdownlint/md-table-integrity-rule.mjs",
+    "./js/markdownlint/md-no-soft-wrap-rule.mjs",
+    "./js/markdownlint/md-bullet-list-limit-rule.mjs",
+    "./js/markdownlint/md-broken-inline-link-rule.mjs",
+    "./js/markdownlint/md-no-parens-rule.mjs"
+  ],
+  "globs": ["**/*.md"],
+  "ignores": [".cache/**", "node_modules/**", "vendor/**", "php/tests/**", "js/tests/**"]
+}
