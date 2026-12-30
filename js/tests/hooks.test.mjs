@@ -1,8 +1,17 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { delimiter, dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -21,7 +30,45 @@ const runGit = (cwd, args) =>
     },
   });
 
-const setupSimulatedRepo = () => {
+const writeBinWrapper = (dest, target) => {
+  writeFileSync(dest, `#!/bin/sh\nexec "${target}" "$@"\n`, 'utf8');
+  chmodSync(dest, 0o755);
+};
+
+const findOnPath = (name) => {
+  for (const dir of (process.env.PATH ?? '').split(delimiter)) {
+    if (dir === '') {
+      continue;
+    }
+    const candidate = join(dir, name);
+    if (existsSync(candidate) && (statSync(candidate).mode & 0o111) !== 0) {
+      return candidate;
+    }
+  }
+  return null;
+};
+
+const HOOK_REQUIRED_COMMANDS = ['node', 'git', 'sh', 'xargs', 'mktemp', 'rm', 'mkdir', 'cat', 'dirname'];
+
+const runHookWithMinimalPath = (dir, hookPath, args = []) => {
+  const minPath = mkdtempSync(join(tmpdir(), 'lint-rules-hooks-minpath-'));
+  try {
+    for (const name of HOOK_REQUIRED_COMMANDS) {
+      const resolved = findOnPath(name);
+      assert.notEqual(resolved, null, `${name} が PATH に見つかりません`);
+      symlinkSync(resolved, join(minPath, name));
+    }
+    return spawnSync(join(minPath, 'sh'), [hookPath, ...args], {
+      cwd: dir,
+      encoding: 'utf8',
+      env: { ...process.env, PATH: minPath },
+    });
+  } finally {
+    rmSync(minPath, { recursive: true, force: true });
+  }
+};
+
+const setupSimulatedRepo = ({ withMarkdownlint = true, withCommitlint = true } = {}) => {
   const dir = mkdtempSync(join(tmpdir(), 'lint-rules-hooks-test-'));
   assert.equal(runGit(dir, ['init', '-q']).status, 0);
   assert.equal(runGit(dir, ['config', 'core.hooksPath', '.githooks']).status, 0);
@@ -31,7 +78,18 @@ const setupSimulatedRepo = () => {
 
   mkdirSync(join(dir, 'node_modules', '@nekokari'), { recursive: true });
   symlinkSync(pkgRoot, join(dir, 'node_modules', '@nekokari', 'lint-rules'));
-  symlinkSync(join(pkgRoot, 'node_modules', '.bin'), join(dir, 'node_modules', '.bin'));
+
+  const binDir = join(dir, 'node_modules', '.bin');
+  mkdirSync(binDir, { recursive: true });
+  if (withMarkdownlint) {
+    writeBinWrapper(
+      join(binDir, 'markdownlint-cli2'),
+      join(pkgRoot, 'node_modules', '.bin', 'markdownlint-cli2'),
+    );
+  }
+  if (withCommitlint) {
+    writeBinWrapper(join(binDir, 'commitlint'), join(pkgRoot, 'node_modules', '.bin', 'commitlint'));
+  }
 
   mkdirSync(join(dir, '.githooks'), { recursive: true });
   const preCommitWrapper = join(dir, '.githooks', 'pre-commit');
@@ -136,6 +194,47 @@ test('shared git hooks (pre-commit.sh and commit-msg.sh)', async (t) => {
       const extraForbidden = runGit(dir, ['commit', '-m', 'SecretCodeName の設定を追加']);
       assert.equal(extraForbidden.status, 1);
       assert.match(extraForbidden.stderr, /SecretCodeName/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('markdownlint-cli2 未導入の模擬リポジトリでは未導入メッセージを出して exit 1 になる', () => {
+    const dir = setupSimulatedRepo({ withMarkdownlint: false });
+    try {
+      writeFileSync(join(dir, 'README.md'), '# サンプル\n\n正常な説明文である。\n', 'utf8');
+      assert.equal(runGit(dir, ['add', 'README.md']).status, 0);
+      const hook = runHookWithMinimalPath(
+        dir,
+        join(dir, 'vendor', 'nekokari', 'lint-rules', 'hooks', 'pre-commit.sh'),
+      );
+      assert.equal(hook.status, 1, hook.stderr);
+      assert.match(hook.stderr, /\[lint-rules\] pre-commit 検査失敗: markdownlint-cli2 実行環境/);
+      assert.match(
+        hook.stderr,
+        /利用元リポジトリの devDependencies に markdownlint-cli2 を追加し、npm ci 等でインストールしてから再コミットしてください。/,
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  await t.test('commitlint 未導入の模擬リポジトリでは未導入メッセージを出して exit 1 になる', () => {
+    const dir = setupSimulatedRepo({ withCommitlint: false });
+    try {
+      const msgFile = join(dir, 'commit-message.txt');
+      writeFileSync(msgFile, '正常なコミット文\n', 'utf8');
+      const hook = runHookWithMinimalPath(
+        dir,
+        join(dir, 'vendor', 'nekokari', 'lint-rules', 'hooks', 'commit-msg.sh'),
+        [msgFile],
+      );
+      assert.equal(hook.status, 1, hook.stderr);
+      assert.match(hook.stderr, /\[lint-rules\] commit-msg 検査失敗: @commitlint\/cli 実行環境/);
+      assert.match(
+        hook.stderr,
+        /対処方針: 利用元リポジトリの devDependencies に @commitlint\/cli を追加し、npm ci 等でインストールしてから再コミットしてください。/,
+      );
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

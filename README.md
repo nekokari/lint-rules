@@ -184,7 +184,7 @@ export default sharedConfig;
 
 ## pre-commit への組み込み
 
-初期準備として `composer install` や `npm ci` または `pnpm install` を実行しておく。`.githooks/pre-commit` は共通スクリプトを呼ぶ数行だけにするのが推奨形であり、フロント系リポジトリではパスを `node_modules/@nekokari/lint-rules/hooks/pre-commit.sh` に読み替える。利用元の固有チェックを併用する場合は `set -e` の下で共通スクリプトを先に呼び、`exec` でプロセスを置換すると後続行が実行されないため `sh` で呼び出して後ろへ固有コマンドを続ける。
+初期準備として `composer install` や `npm ci` または `pnpm install` を実行しておく。利用元の `devDependencies` には、Markdown 検査を行う場合は `markdownlint-cli2` を、コミット文検査を行う場合は `@commitlint/cli` を追加しておく。フックが実行するコマンドは利用元の `node_modules/.bin` にインストールされたものだけであり、未導入の場合はエラーで終了する。`.githooks/pre-commit` は共通スクリプトを呼ぶ数行だけにするのが推奨形であり、フロント系リポジトリではパスを `node_modules/@nekokari/lint-rules/hooks/pre-commit.sh` に読み替える。利用元の固有チェックを併用する場合は `set -e` の下で共通スクリプトを先に呼び、`exec` でプロセスを置換すると後続行が実行されないため `sh` で呼び出して後ろへ固有コマンドを続ける。
 
 ```sh
 #!/bin/sh

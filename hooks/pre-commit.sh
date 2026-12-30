@@ -105,52 +105,21 @@ if [ -s "$STAGED_MD_NUL" ]; then
         done
 
         if [ -n "$MD_CONFIG" ]; then
-            if [ -x "$ROOT/node_modules/.bin/markdownlint-cli2" ]; then
-                if ! (
-                    cd "$MD_TMP" &&
-                    xargs -0 "$ROOT/node_modules/.bin/markdownlint-cli2" --config "$MD_CONFIG" --no-globs <"$STAGED_MD_NUL"
-                ) >"$STEP_LOG" 2>&1; then
-                    report_failure \
-                        "Markdown 規約検査" \
-                        "$STEP_LOG" \
-                        "指摘された Markdown 行を修正し、git add し直してから再コミットしてください。"
-                fi
-            elif [ -x "$PKG_ROOT/node_modules/.bin/markdownlint-cli2" ]; then
-                if ! (
-                    cd "$MD_TMP" &&
-                    xargs -0 "$PKG_ROOT/node_modules/.bin/markdownlint-cli2" --config "$MD_CONFIG" --no-globs <"$STAGED_MD_NUL"
-                ) >"$STEP_LOG" 2>&1; then
-                    report_failure \
-                        "Markdown 規約検査" \
-                        "$STEP_LOG" \
-                        "指摘された Markdown 行を修正し、git add し直してから再コミットしてください。"
-                fi
-            elif command -v markdownlint-cli2 >/dev/null 2>&1; then
-                if ! (
-                    cd "$MD_TMP" &&
-                    xargs -0 markdownlint-cli2 --config "$MD_CONFIG" --no-globs <"$STAGED_MD_NUL"
-                ) >"$STEP_LOG" 2>&1; then
-                    report_failure \
-                        "Markdown 規約検査" \
-                        "$STEP_LOG" \
-                        "指摘された Markdown 行を修正し、git add し直してから再コミットしてください。"
-                fi
-            elif command -v npx >/dev/null 2>&1; then
-                if ! (
-                    cd "$MD_TMP" &&
-                    xargs -0 npx --yes markdownlint-cli2@0.24.2 --config "$MD_CONFIG" --no-globs <"$STAGED_MD_NUL"
-                ) >"$STEP_LOG" 2>&1; then
-                    report_failure \
-                        "Markdown 規約検査" \
-                        "$STEP_LOG" \
-                        "指摘された Markdown 行を修正し、git add し直してから再コミットしてください。"
-                fi
-            else
+            if [ ! -x "$ROOT/node_modules/.bin/markdownlint-cli2" ]; then
                 : >"$STEP_LOG"
                 report_failure \
                     "markdownlint-cli2 実行環境" \
                     "$STEP_LOG" \
-                    "node_modules/.bin/markdownlint-cli2 が見つかりません。npm ci または pnpm install を実行してください。"
+                    "利用元リポジトリの devDependencies に markdownlint-cli2 を追加し、npm ci 等でインストールしてから再コミットしてください。"
+            fi
+            if ! (
+                cd "$MD_TMP" &&
+                xargs -0 "$ROOT/node_modules/.bin/markdownlint-cli2" --config "$MD_CONFIG" --no-globs <"$STAGED_MD_NUL"
+            ) >"$STEP_LOG" 2>&1; then
+                report_failure \
+                    "Markdown 規約検査" \
+                    "$STEP_LOG" \
+                    "指摘された Markdown 行を修正し、git add し直してから再コミットしてください。"
             fi
         fi
 

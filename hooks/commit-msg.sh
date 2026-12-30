@@ -28,22 +28,13 @@ if [ -f "$ROOT/commitlint.config.mjs" ]; then
     COMMITLINT_CONFIG="$ROOT/commitlint.config.mjs"
 fi
 
-run_commitlint() {
-    if [ -x "$ROOT/node_modules/.bin/commitlint" ]; then
-        "$ROOT/node_modules/.bin/commitlint" --config "$COMMITLINT_CONFIG" --edit "$MSG_FILE"
-    elif [ -x "$PKG_ROOT/node_modules/.bin/commitlint" ]; then
-        "$PKG_ROOT/node_modules/.bin/commitlint" --config "$COMMITLINT_CONFIG" --edit "$MSG_FILE"
-    elif command -v commitlint >/dev/null 2>&1; then
-        commitlint --config "$COMMITLINT_CONFIG" --edit "$MSG_FILE"
-    elif command -v npx >/dev/null 2>&1; then
-        npx --yes @commitlint/cli@21 --config "$COMMITLINT_CONFIG" --edit "$MSG_FILE"
-    else
-        printf 'node_modules/.bin/commitlint が見つかりません。npm ci または pnpm install を実行してください。\n' >&2
-        return 1
-    fi
-}
+if [ ! -x "$ROOT/node_modules/.bin/commitlint" ]; then
+    printf '\n[lint-rules] commit-msg 検査失敗: @commitlint/cli 実行環境\n' >&2
+    printf '対処方針: 利用元リポジトリの devDependencies に @commitlint/cli を追加し、npm ci 等でインストールしてから再コミットしてください。\n' >&2
+    exit 1
+fi
 
-if ! run_commitlint >"$STEP_LOG" 2>&1; then
+if ! "$ROOT/node_modules/.bin/commitlint" --config "$COMMITLINT_CONFIG" --edit "$MSG_FILE" >"$STEP_LOG" 2>&1; then
     printf '\n[lint-rules] commit-msg 検査失敗: コミットメッセージ規約違反\n' >&2
     if [ -s "$STEP_LOG" ]; then
         cat "$STEP_LOG" >&2
