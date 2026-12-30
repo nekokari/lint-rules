@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // lint 回避コメントと対象ファイル名を検査する guards チェッカー。
+import { basename } from 'node:path';
 import { forEachStagedFile, readTrackedFiles } from '../lib/git-files.mjs';
 import { ConfigError, loadConfig, matchesAnyPattern } from '../lib/load-config.mjs';
 
@@ -67,7 +68,8 @@ const main = async () => {
   const violations = [];
   const scanFile = (path, content) => {
     if (fileNames.enabled && isFileNameTarget(path)) {
-      const matched = fileNamePatterns.find((pattern) => pattern.test(path));
+      const fileName = basename(path);
+      const matched = fileNamePatterns.find((pattern) => pattern.test(fileName));
       if (matched !== undefined) {
         violations.push(`${path}: ${matched.source} (guards.fileNames)`);
       }

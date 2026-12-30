@@ -294,3 +294,29 @@ ruleTester.run('restricted-class-name', restrictedClassName, {
   ],
 })
 });
+
+describe('restricted-class-name static keys and valueless attribute', () => {
+  ruleTester.run('restricted-class-name static keys', restrictedClassName, {
+    invalid: [
+      {
+        code: "const value = { 'className': 'p-2' }",
+        errors: [{ messageId: 'restrictedClassName' }],
+      },
+      {
+        code: '<div className />',
+        errors: [{ messageId: 'restrictedClassName' }],
+      },
+    ],
+    valid: [
+      {
+        code: "const value = { [className]: 'p-2' }",
+      },
+      {
+        code: '<div className={className} />',
+      },
+      {
+        code: "const value = { 'className': className }",
+      },
+    ],
+  })
+})

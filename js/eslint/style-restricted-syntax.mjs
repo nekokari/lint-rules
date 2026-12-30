@@ -11,19 +11,25 @@ export const styleRestrictedSyntax = [
     message:
       'style.slot({ class }) に Tailwind 文字列を渡してはいけない（可変値のみ許可）。*.style.ts 側の variants で定義する。',
     selector:
-      'JSXAttribute[name.name="className"] CallExpression > ObjectExpression > Property[key.name="class"] > Literal',
+      'JSXAttribute[name.name="className"] CallExpression > ObjectExpression > Property:matches([key.name="class"][value.type=/^(Literal|TemplateLiteral)$/], [key.value="class"][value.type=/^(Literal|TemplateLiteral)$/])',
+  },
+  {
+    message:
+      'style.slot({ class }) に Tailwind 文字列を渡してはいけない（可変値のみ許可）。*.style.ts 側の variants で定義する。',
+    selector:
+      'JSXAttribute[name.name="className"] CallExpression > ObjectExpression > Property:matches([key.name="class"][value.consequent.type=/^(Literal|TemplateLiteral)$/], [key.name="class"][value.alternate.type=/^(Literal|TemplateLiteral)$/], [key.value="class"][value.consequent.type=/^(Literal|TemplateLiteral)$/], [key.value="class"][value.alternate.type=/^(Literal|TemplateLiteral)$/])',
   },
   {
     message:
       "style.slot({ class: '...' }) に Tailwind 文字列を渡してはいけない。",
     selector:
-      'CallExpression[callee.type="MemberExpression"]:not(JSXAttribute[name.name="className"] CallExpression) > ObjectExpression > Property[key.name="class"] > Literal',
+      'CallExpression[callee.type="MemberExpression"]:not(JSXAttribute[name.name="className"] CallExpression) > ObjectExpression > Property:matches([key.name="class"][value.type=/^(Literal|TemplateLiteral)$/], [key.value="class"][value.type=/^(Literal|TemplateLiteral)$/])',
   },
   {
     message:
       "style.slot({ class: '...' }) に Tailwind 文字列を渡してはいけない。",
     selector:
-      'CallExpression[callee.type="MemberExpression"] > ObjectExpression > Property[key.name="class"] > TemplateLiteral',
+      'CallExpression[callee.type="MemberExpression"]:not(JSXAttribute[name.name="className"] CallExpression) > ObjectExpression > Property:matches([key.name="class"][value.consequent.type=/^(Literal|TemplateLiteral)$/], [key.name="class"][value.alternate.type=/^(Literal|TemplateLiteral)$/], [key.value="class"][value.consequent.type=/^(Literal|TemplateLiteral)$/], [key.value="class"][value.alternate.type=/^(Literal|TemplateLiteral)$/])',
   },
   {
     message: 'cn() / clsx() / twMerge() に Tailwind 文字列を渡してはいけない。',
@@ -45,6 +51,6 @@ export const styleFileExportRestrictedSyntax = [
     message:
       '*.style.ts の値 export は tv() の戻り値だけにする。素の文字列・オブジェクト・関数は export せず、利用する ts へ分離する。',
     selector:
-      'ExportNamedDeclaration > VariableDeclaration > VariableDeclarator[init.callee.name!="tv"]',
+      'ExportNamedDeclaration > VariableDeclaration > VariableDeclarator:not(:matches([init.callee.name="tv"], [init.type="TSAsExpression"][init.expression.callee.name="tv"], [init.type="TSTypeAssertion"][init.expression.callee.name="tv"], [init.type="TSSatisfiesExpression"][init.expression.callee.name="tv"]))',
   },
 ];

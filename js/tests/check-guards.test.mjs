@@ -116,6 +116,37 @@ describe('check-guards CLI', () => {
     );
   });
 
+  it('fileNames パターンはファイル名に適用し先頭アンカーでも検出する', () => {
+    withTempGitRepo(
+      {
+        guards: {
+          fileNames: {
+            enabled: true,
+            patterns: ['^Regression\\.'],
+          },
+        },
+      },
+      (cwd) => {
+        mkdirSync(join(cwd, 'src/nested'), { recursive: true });
+        addFile(
+          cwd,
+          'src/nested/Regression.spec.ts',
+          "import { it } from 'node:test';\n",
+        );
+        mkdirSync(join(cwd, 'Regression.spec.ts'), { recursive: true });
+        addFile(
+          cwd,
+          'Regression.spec.ts/inner.ts',
+          'const value = 1;\n',
+        );
+        const result = runCli(cwd);
+        assert.equal(result.status, 1, result.stderr);
+        assert.match(result.stderr, /src\/nested\/Regression\.spec\.ts/);
+        assert.doesNotMatch(result.stderr, /inner\.ts/);
+      },
+    );
+  });
+
   it('両セクションが無効なら何も検査せず exit 0 になる', () => {
     withTempGitRepo({}, (cwd) => {
       addFile(

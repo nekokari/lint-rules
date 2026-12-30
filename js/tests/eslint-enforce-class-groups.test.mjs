@@ -338,3 +338,37 @@ ruleTester.run('enforce-class-groups', enforceClassGroups, {
   ],
 })
 });
+
+describe('enforce-class-groups static values and token order', () => {
+  ruleTester.run('enforce-class-groups static values', enforceClassGroups, {
+    invalid: [
+      {
+        // 補間のないテンプレートリテラル要素も文字列と同じように分類して整列する
+        code: "const style = tv({ slots: { root: [`text-sm`, 'flex'] } })",
+        errors: [{ messageId: 'grouped' }],
+        output: "const style = tv({ slots: { root: ['flex', 'text-sm'] } })",
+      },
+      {
+        // 修飾子の並びだけが異なる競合トークンがある箇所は報告だけして autofix しない
+        code: "const style = tv({ base: ['hover:focus:p-2', 'focus:hover:p-4'] })",
+        errors: [{ messageId: 'grouped' }],
+      },
+      {
+        // important マーカー付きトークンは分類のときだけマーカーを外し、出力には残す
+        code: "const style = tv({ slots: { root: ['bg-red-500', '!p-2'] } })",
+        errors: [{ messageId: 'grouped' }],
+        output: "const style = tv({ slots: { root: ['!p-2', 'bg-red-500'] } })",
+      },
+    ],
+    valid: [
+      {
+        // 計算プロパティキーは固定キーと誤認せず、値を整列対象にしない
+        code: "const style = tv({ compoundVariants: [{ [className]: ['p-2', 'flex'], class: ['flex'] }] })",
+      },
+      {
+        // 補間を含むテンプレートリテラル要素がある配列は検査対象外にする
+        code: "const style = tv({ slots: { root: [`text-${size}`, 'flex'] } })",
+      },
+    ],
+  })
+})

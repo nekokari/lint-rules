@@ -162,7 +162,7 @@ export default [
 }
 ```
 
-`node_modules/.bin/lint-rules-guards --staged` のように実行する。`enabled` が `true` で `patterns` が空なら設定エラーとして終了コード `2` で終わる。違反は `guards.suppressions` と `guards.fileNames` の別が分かる形で標準エラーへ出し、終了コード `1` で終わる。
+`node_modules/.bin/lint-rules-guards --staged` のように実行する。`guards.fileNames` の `patterns` はリポジトリ相対パスではなくファイルの基本名に適用する。`enabled` が `true` で `patterns` が空なら設定エラーとして終了コード `2` で終わる。違反は `guards.suppressions` と `guards.fileNames` の別が分かる形で標準エラーへ出し、終了コード `1` で終わる。
 
 ### commitlint
 

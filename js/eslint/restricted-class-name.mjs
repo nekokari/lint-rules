@@ -103,6 +103,11 @@ const rule = {
     return {
       'JSXAttribute[name.name="className"]': (node) => {
         if (!node.value) {
+          context.report({
+            data: { shape: sourceCode.getText(node.name) },
+            messageId: 'restrictedClassName',
+            node,
+          })
           return
         }
         const { value } = node
@@ -115,8 +120,10 @@ const rule = {
         }
         reportIfInvalid(node, value.expression)
       },
-      'Property[key.name="className"]': (node) => {
-        if (node.parent.type !== 'ObjectExpression') {
+      'Property:matches([key.name="className"], [key.value="className"])': (
+        node,
+      ) => {
+        if (node.parent.type !== 'ObjectExpression' || node.computed) {
           return
         }
         reportIfInvalid(node, node.value)

@@ -52,6 +52,19 @@ describe('styleRestrictedSyntax', () => {
       ["const styles = tv({ slots: { root: ['flex'] } })", 'Feature.ts'],
       ["const styles = cva({ base: 'flex' })", 'Feature.ts'],
       ["<div style={{ color: 'red' }} />", 'Feature.tsx'],
+      ["const cls = styles.root({ 'class': 'p-2' })", 'Feature.ts'],
+      [
+        "const cls = styles.root({ class: active ? 'p-2' : className })",
+        'Feature.ts',
+      ],
+      [
+        "<div className={styles.root({ 'class': active ? 'p-2' : className })} />",
+        'Feature.tsx',
+      ],
+      [
+        'const cls = styles.root({ class: active ? `p-2` : \'p-3\' })',
+        'Feature.ts',
+      ],
     ];
     for (const [code, filename] of deniedCases) {
       const messages = verifySyntax(code, styleRestrictedSyntax, filename);
@@ -68,6 +81,11 @@ describe('styleRestrictedSyntax', () => {
         'Feature.tsx',
       ],
       ['<div className={styles.root()} />', 'Feature.tsx'],
+      ["const cls = styles.root({ 'class': className })", 'Feature.ts'],
+      [
+        'const cls = styles.root({ class: active ? className : undefined })',
+        'Feature.ts',
+      ],
       ['const value = cn(className)', 'Feature.ts'],
       ["<PageHeader title={'タイトル'} />", 'Feature.tsx'],
     ];
@@ -87,6 +105,8 @@ describe('styleFileExportRestrictedSyntax', () => {
       "export const styles = 'flex'",
       'export const styles = { root: \'flex\' }',
       'export const calc = () => 1',
+      "export const value = 'flex' as string",
+      "export const styles = defineStyles({ root: 'flex' })",
     ];
     for (const code of deniedCases) {
       const messages = verifySyntax(
@@ -99,6 +119,9 @@ describe('styleFileExportRestrictedSyntax', () => {
 
     const allowedCases = [
       "export const styles = tv({ slots: { root: 'flex' } })",
+      "export const styles = tv({ slots: { root: 'flex' } }) as Styles",
+      "export const styles = tv({ slots: { root: 'flex' } }) satisfies Styles",
+      "export const styles = (<Styles>tv({ slots: { root: 'flex' } }))",
       'export type Styles = { root: string }',
       'export interface Styles { root: string }',
     ];

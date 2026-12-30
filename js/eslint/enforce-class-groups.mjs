@@ -622,10 +622,13 @@ const variantBucketOf = (prefix, mediaVariantPrefixes) => {
   return VARIANT_BUCKET_STATE
 }
 
+// 重要度マーカーを取り除いた分類用の文字列を返す。元のトークン文字列は出力用にそのまま残す。
+const stripImportantMarker = (text) => text.replace(/^!/, '').replace(/!$/, '')
+
 // トークンのカテゴリを返す。
 // variant 付きはプレフィックス単位の独立グループで、分類値とプレフィックスを含むキー。
 const categoryOfToken = (token, classMap, mediaVariantPrefixes) => {
-  const { baseClassName, modifiers } = parseToken(token)
+  const { baseClassName, modifiers } = parseToken(stripImportantMarker(token))
   if (modifiers.length > 0) {
     const prefix = modifiers.join(':')
     return `variants\0${variantBucketOf(prefix, mediaVariantPrefixes)}\0${prefix}`
@@ -711,7 +714,7 @@ const COMPOUND_CLASS_KEYS = new Set(['class', 'className'])
  */
 const getPropertyName = (property) => {
   if (property.type === 'Property') {
-    if (property.key.type === 'Identifier') {
+    if (!property.computed && property.key.type === 'Identifier') {
       return property.key.name
     }
     if (
@@ -720,6 +723,22 @@ const getPropertyName = (property) => {
     ) {
       return property.key.value
     }
+  }
+  return undefined
+}
+
+// 文字列リテラルと補間のないテンプレートリテラルから静的なクラス文字列を取り出す。
+// 補間を含むテンプレートリテラルとそれ以外の式は undefined を返す。
+const getStaticClassText = (node) => {
+  if (node?.type === 'Literal' && typeof node.value === 'string') {
+    return node.value
+  }
+  if (
+    node?.type === 'TemplateLiteral' &&
+    node.expressions.length === 0 &&
+    typeof node.quasis[0].value.cooked === 'string'
+  ) {
+    return node.quasis[0].value.cooked
   }
   return undefined
 }
@@ -786,6 +805,30 @@ const createRule = (context) => {
     return `[\n${itemLines}${indent}]`
   }
 
+  // 修飾子の並びだけが異なる同じグループのトークンを含むときは autofix で順序を変えると残るクラスが変わるため修正しない。
+  const hasModifierOrderConflict = (tokens) => {
+    const seenByGroup = new Map()
+    for (const token of tokens) {
+      const { baseClassName, modifiers } = parseToken(
+        stripImportantMarker(token),
+      )
+      if (modifiers.length === 0) {
+        continue
+      }
+      const groupId = resolveBaseGroupId(baseClassName, classMap)
+      if (groupId === undefined) {
+        continue
+      }
+      const key = `${[...modifiers].sort().join(':')}\0${groupId}`
+      const existing = seenByGroup.get(key)
+      if (existing !== undefined && existing !== token) {
+        return true
+      }
+      seenByGroup.set(key, token)
+    }
+    return false
+  }
+
   // トークン列の要素境界が固定カテゴリ順と一致するか検査する。
   // 配列内にコメントがあるときは設計意図を消さないため自動修正せず報告だけする。
   const checkTokens = (sequences, reportNode, property, hasComments) => {
@@ -802,10 +845,11 @@ const createRule = (context) => {
       return
     }
     context.report({
-      fix: hasComments
-        ? undefined
-        : (fixer) =>
-            fixer.replaceText(reportNode, renderArrayText(canonical, property)),
+      fix:
+        hasComments || hasModifierOrderConflict(tokens)
+          ? undefined
+          : (fixer) =>
+              fixer.replaceText(reportNode, renderArrayText(canonical, property)),
       messageId: hasComments ? 'groupedWithComments' : 'grouped',
       node: reportNode,
     })
@@ -820,8 +864,10 @@ const createRule = (context) => {
     const canonical = toCanonicalElements(tokens, classMap, mediaVariantPrefixes)
     context.report({
       data: { length: String(text.length) },
-      fix: (fixer) =>
-        fixer.replaceText(reportNode, renderArrayText(canonical, property)),
+      fix: hasModifierOrderConflict(tokens)
+        ? undefined
+        : (fixer) =>
+            fixer.replaceText(reportNode, renderArrayText(canonical, property)),
       messageId: 'long',
       node: reportNode,
     })
@@ -829,29 +875,20 @@ const createRule = (context) => {
 
   // クラス値ノードを検査する。文字列・配列・slot マップのオブジェクトを扱う
   const checkClassValue = (value, property) => {
-    if (value.type === 'Literal' && typeof value.value === 'string') {
-      checkStringTokens(value.value.trim().split(/\s+/u), value, property)
-      return
-    }
-    if (value.type === 'TemplateLiteral' && value.expressions.length === 0) {
-      const text = value.quasis[0].value.cooked
-      if (typeof text === 'string') {
-        checkStringTokens(text.trim().split(/\s+/u), value, property)
-      }
+    const staticText = getStaticClassText(value)
+    if (staticText !== undefined) {
+      checkStringTokens(staticText.trim().split(/\s+/u), value, property)
       return
     }
     if (value.type === 'ArrayExpression') {
       const hasComments = sourceCode.getCommentsInside(value).length > 0
       const sequences = []
       for (const element of value.elements) {
-        if (
-          element === null ||
-          element.type !== 'Literal' ||
-          typeof element.value !== 'string'
-        ) {
+        const elementText = getStaticClassText(element)
+        if (elementText === undefined) {
           return
         }
-        sequences.push(element.value.trim().split(/\s+/u))
+        sequences.push(elementText.trim().split(/\s+/u))
       }
       checkTokens(sequences, value, property, hasComments)
       return
