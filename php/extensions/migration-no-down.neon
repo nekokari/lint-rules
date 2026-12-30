@@ -1,0 +1,32 @@
+parametersSchema:
+    lintRules: structure({
+        excludedPaths: listOf(string()),
+        targetNamespaces: listOf(string()),
+        requireDocBlockDoc: string(),
+        maxDocBlockTextLengthDoc: string(),
+        maxDocBlockTextLength: int(),
+        noParenthesisDoc: string(),
+        noAdjacentDocBlockDoc: string(),
+        docBlockSentenceEndDoc: string(),
+        migrationPaths: listOf(string()),
+    })
+
+parameters:
+    lintRules:
+        excludedPaths: ['/build/']
+        targetNamespaces: ["App\\"]
+        requireDocBlockDoc: 'docs/rules/api-conventions.md'
+        maxDocBlockTextLengthDoc: 'docs/rules/quality.md'
+        maxDocBlockTextLength: 100
+        noParenthesisDoc: 'docs/rules/quality.md'
+        noAdjacentDocBlockDoc: 'docs/rules/api-conventions.md'
+        docBlockSentenceEndDoc: 'docs/rules/quality.md'
+        migrationPaths: ['/database/migrations/']
+
+services:
+    -
+        class: Nekokari\LintRules\PHPStan\Rules\NoDownMethodInMigrationRule
+        arguments:
+            migrationPaths: %lintRules.migrationPaths%
+        tags:
+            - phpstan.rules.rule
