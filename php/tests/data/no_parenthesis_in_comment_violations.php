@@ -40,6 +40,6 @@ $parenInClosure = function (): void {
 /**
  * クロージャ型のタグ行の検査。
  *
- * @param Closure($x): bool $cb 型表記の残りのカッコが違反になる
+ * @param Closure($x): bool $cb 説明（補足）である
  */
 final class ScratchClosureTypeDocBlock {}

@@ -56,7 +56,8 @@ const findForbiddenWords = (text) => {
         found.set(match[0], label);
       }
       if (match[0] === '') {
-        regex.lastIndex += 1;
+        const codePoint = text.codePointAt(regex.lastIndex);
+        regex.lastIndex += codePoint !== undefined && codePoint > 0xffff ? 2 : 1;
       }
     }
   }
@@ -82,7 +83,7 @@ const forbiddenWordsRule = (parsed) => {
 
 const stripCodeSpansAndUrls = (text) =>
   text
-    .replace(/`+[^`]*`+/g, (span) => ' '.repeat(span.length))
+    .replace(/(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)/g, (span) => ' '.repeat(span.length))
     .replace(/https?:\/\/\S+/g, (url) => ' '.repeat(url.length));
 
 const noParensRule = (parsed) => {

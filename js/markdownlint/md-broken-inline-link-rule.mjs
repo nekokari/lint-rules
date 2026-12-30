@@ -89,15 +89,25 @@ const hasUnclosedLink = (line) => {
     }
 };
 
-export function findBrokenInlineLinks(lines) {
+export function findBrokenInlineLinks(lines, codeRanges = []) {
     const violations = [];
     let inFence = false;
     let fenceMarker = '';
     let fenceLength = 0;
     let prev = 'blank';
+    const codeLines = new Set();
+    for (const [rangeStart, rangeEnd] of codeRanges) {
+        for (let lineIndex = rangeStart; lineIndex < rangeEnd; lineIndex++) {
+            codeLines.add(lineIndex);
+        }
+    }
 
     for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
+        if (codeLines.has(i)) {
+            prev = 'fence';
+            continue;
+        }
         if (fenceRe.test(line)) {
             if (inFence) {
                 const closing = closingFenceRe.exec(line);
@@ -152,7 +162,11 @@ export default {
     description: '行末で閉じられていないインラインリンク `[テキスト](URL` を検出する。なぜ/対処/NG/OK はこのルールの MESSAGE 定数を参照',
     tags: ['links'],
     function: (params, onError) => {
-        for (const lineNumber of findBrokenInlineLinks(params.lines)) {
+        const codeRanges = params.parsers.markdownit.tokens
+            .filter((token) => token.type === 'fence' || token.type === 'code_block')
+            .map((token) => token.map)
+            .filter((range) => range !== null);
+        for (const lineNumber of findBrokenInlineLinks(params.lines, codeRanges)) {
             onError({ lineNumber: lineNumber + 1, detail: MESSAGE });
         }
     },

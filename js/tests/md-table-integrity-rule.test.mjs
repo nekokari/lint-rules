@@ -172,3 +172,14 @@ test('エスケープされた縦線は列区切りに数えず、リテラル�
     // \\| はリテラルのバックスラッシュに続く区切りのため 2 列となり、区切り行と一致する
     assert.deepEqual(findBrokenTables(literalBackslash), []);
 });
+
+test('リスト記号で始まるフェンス内は検査せず閉じ後は通常検査する', () => {
+    const lines = [
+        '- ```text',
+        '  | a | b |',
+        '  ````',
+        '| x | y |',
+    ];
+
+    assert.deepEqual(findBrokenTables(lines), [3]);
+});

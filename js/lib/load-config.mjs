@@ -177,10 +177,23 @@ export const loadConfig = (cwd = process.cwd()) => {
 export const parseCodePointRange = (range) => [parseInt(range[0].slice(2), 16), parseInt(range[1].slice(2), 16)];
 
 const globToRegExp = (pattern) => {
-  const parts = pattern.split('**');
-  const body = parts
-    .map((part) => part.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*'))
-    .join('.*');
+  let body = '';
+  let index = 0;
+  while (index < pattern.length) {
+    if (pattern.startsWith('**/', index)) {
+      body += '(?:.*/)?';
+      index += 3;
+      continue;
+    }
+    if (pattern.startsWith('**', index)) {
+      body += '.*';
+      index += 2;
+      continue;
+    }
+    const character = pattern[index];
+    body += character === '*' ? '[^/]*' : '.+^${}()|[]\\?'.includes(character) ? `\\${character}` : character;
+    index += 1;
+  }
   return new RegExp(`^${body}$`);
 };
 
@@ -192,7 +205,12 @@ export const matchesAnyPattern = (filePath, patterns) => {
   for (const pattern of patterns) {
     if (pattern.endsWith('/**')) {
       const prefix = pattern.slice(0, -3);
-      if (prefix.startsWith('**/')) {
+      const rest = prefix.startsWith('**/') ? prefix.slice(3) : prefix;
+      if (rest.includes('*')) {
+        if (filePath === prefix || globToRegExp(pattern).test(filePath) || globToRegExp(prefix).test(filePath)) {
+          return true;
+        }
+      } else if (prefix.startsWith('**/')) {
         const name = prefix.slice(3);
         if (filePath === name || filePath.startsWith(`${name}/`) || filePath.includes(`/${name}/`)) {
           return true;

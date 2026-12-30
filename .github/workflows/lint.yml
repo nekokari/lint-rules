@@ -61,6 +61,7 @@ jobs:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PUSH_BEFORE_SHA: ${{ github.event.before }}
           PUSH_HEAD_SHA: ${{ github.sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           COMMITLINT=".cache/lint-rules/node_modules/.bin/commitlint"
           CONFIG=".cache/lint-rules/js/commitlint/commitlint.config.mjs"
@@ -71,6 +72,17 @@ jobs:
             "$COMMITLINT" --config "$CONFIG" --from "$PR_BASE_SHA" --to "$PR_HEAD_SHA"
           elif [ "$EVENT_NAME" = "push" ] && [ "$PUSH_BEFORE_SHA" != "0000000000000000000000000000000000000000" ] && git cat-file -e "${PUSH_BEFORE_SHA}^{commit}" 2>/dev/null; then
             "$COMMITLINT" --config "$CONFIG" --from "$PUSH_BEFORE_SHA" --to "$PUSH_HEAD_SHA"
+          elif [ "$EVENT_NAME" = "push" ]; then
+            git fetch --no-tags origin "$DEFAULT_BRANCH" 2>/dev/null || true
+            BASE_SHA=$(git merge-base "origin/${DEFAULT_BRANCH}" HEAD 2>/dev/null || true)
+            if [ -z "$BASE_SHA" ]; then
+              BASE_SHA=$(git rev-list --max-parents=0 HEAD 2>/dev/null | tail -n 1)
+            fi
+            if [ -n "$BASE_SHA" ] && [ "$BASE_SHA" != "$PUSH_HEAD_SHA" ]; then
+              "$COMMITLINT" --config "$CONFIG" --from "$BASE_SHA" --to "$PUSH_HEAD_SHA"
+            else
+              git log -1 --format=%B HEAD | "$COMMITLINT" --config "$CONFIG"
+            fi
           else
             git log -1 --format=%B HEAD | "$COMMITLINT" --config "$CONFIG"
           fi

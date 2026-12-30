@@ -85,4 +85,22 @@ describe('commitlint shared config', () => {
       assert.equal(res.status, 0, res.stdout + res.stderr);
     });
   });
+
+  it('開始と終了で長さの異なるバッククォート列でもコードスパン内カッコを通す', () => {
+    withTempGitRepo({ commitlint: { noParens: true } }, (cwd) => {
+      const res = runCommitlint(cwd, '`` `make(Class::class)` `` でコンテナ解決する\n');
+      assert.equal(res.status, 0, res.stdout + res.stderr);
+
+      const ng = runCommitlint(cwd, '`code` の補足(違反)である\n');
+      assert.notEqual(ng.status, 0);
+      assert.match(ng.stdout + ng.stderr, /nekokari\/no-parens/);
+    });
+  });
+
+  it('空一致するパターンと絵文字を含むメッセージでも終了する', () => {
+    withTempGitRepo({ forbiddenWords: { extra: ['a*'] } }, (cwd) => {
+      const res = runCommitlint(cwd, '😀 絵文字を含む件名である\n');
+      assert.notEqual(res.status, 0);
+    });
+  });
 });

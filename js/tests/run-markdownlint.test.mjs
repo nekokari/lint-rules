@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, it } from 'node:test';
@@ -71,6 +71,12 @@ describe('run-markdownlint', () => {
       const ng = runRunner(dir, ['bad.md']);
       assert.equal(ng.status, 1);
       assert.match(ng.stdout + ng.stderr, /no-parens/);
+      const generated = JSON.parse(readFileSync(join(repoRoot, '.markdownlint-generated.jsonc'), 'utf8'));
+      assert.equal(generated.config.default, false);
+      assert.deepEqual(
+        Object.keys(generated.config).sort(),
+        ['broken-inline-link', 'bullet-list-limit', 'default', 'no-parens', 'no-soft-wrap', 'table-integrity'],
+      );
     });
   });
 

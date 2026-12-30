@@ -71,4 +71,27 @@ final class RequireDocBlockRuleTest extends RuleTestCase
             ],
         ]);
     }
+
+    public function test_親private同名メソッドでもインターフェース実装ならDocBlockなしを許可する(): void
+    {
+        $this->analyse([
+            __DIR__.'/data/app/Services/ParentWithPrivateRun.php',
+            __DIR__.'/data/app/Services/RunContract.php',
+            __DIR__.'/data/app/Services/ChildImplementingContract.php',
+        ], []);
+    }
+
+    public function test_親private同名メソッドでインターフェース無しはDocBlock欠落を検知する(): void
+    {
+        $this->analyse([
+            __DIR__.'/data/app/Services/ParentWithPrivateRun.php',
+            __DIR__.'/data/app/Services/ChildWithPrivateSameName.php',
+        ], [
+            [
+                'App\Services\ChildWithPrivateSameName::run() に説明用の DocBlock がありません。'
+                .'docs/rules/api-conventions.md の PHPDoc 規約に従い、「何のための処理か」を日本語で記述してください。',
+                12,
+            ],
+        ]);
+    }
 }

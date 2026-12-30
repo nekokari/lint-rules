@@ -77,6 +77,7 @@ describe('check-forbidden-words CLI', () => {
   it('lint-rules.config.json 自身は常時除外される', () => {
     withTempGitRepo({ forbiddenWords: { extra: ['暫定'] } }, (cwd) => {
       addFile(cwd, 'note.md', '通常の記述。\n');
+      spawnSync('git', ['add', 'lint-rules.config.json'], { cwd });
       const result = runCli(cwd);
       assert.equal(result.status, 0, result.stderr);
     });
@@ -101,6 +102,24 @@ describe('check-forbidden-words CLI', () => {
     withTempGitRepo({}, (cwd) => {
       const result = runCli(cwd, ['--unknown']);
       assert.equal(result.status, 2);
+    });
+  });
+
+  it('--staged でも exclude パスは検査対象外である', () => {
+    withTempGitRepo({ forbiddenWords: { exclude: ['docs/ignored.md'] } }, (cwd) => {
+      mkdirSync(join(cwd, 'docs'), { recursive: true });
+      addFile(cwd, 'docs/ignored.md', '暫定の記述。\n');
+      addFile(cwd, 'note.md', '通常の記述。\n');
+      const result = runCli(cwd, ['--staged']);
+      assert.equal(result.status, 0, result.stderr);
+    });
+  });
+
+  it('空一致するパターンと絵文字を含む行でも終了する', () => {
+    withTempGitRepo({ forbiddenWords: { extra: ['a*'] } }, (cwd) => {
+      addFile(cwd, 'note.md', '😀 絵文字を含む行。\n');
+      const result = runCli(cwd);
+      assert.equal(result.status, 1);
     });
   });
 });

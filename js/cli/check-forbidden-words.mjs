@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readStagedFiles, readTrackedFiles } from '../lib/git-files.mjs';
+import { forEachStagedFile, readTrackedFiles } from '../lib/git-files.mjs';
 import { ConfigError, loadConfig, matchesAnyPattern } from '../lib/load-config.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -35,7 +35,7 @@ const loadMaster = () => {
   return JSON.parse(readFileSync(masterPath, 'utf8'));
 };
 
-const main = () => {
+const main = async () => {
   const staged = parseArgs(process.argv.slice(2));
   const config = loadConfig(process.cwd());
   if (!config.forbiddenWords.enabled) {
@@ -52,21 +52,16 @@ const main = () => {
     entries.push({ category: { id: 'extra', label: 'リポジトリ固有の語', guidance: '' }, regex: compilePattern(extra) });
   }
 
-  const files = staged ? readStagedFiles(process.cwd()) : readTrackedFiles(process.cwd());
   const violations = [];
   const triggeredCategories = new Map();
-  for (const { path, content } of files) {
-    if (path === 'lint-rules.config.json') {
-      continue;
-    }
-    if (!matchesAnyPattern(path, config.forbiddenWords.include)) {
-      continue;
-    }
-    if (matchesAnyPattern(path, config.forbiddenWords.exclude)) {
-      continue;
-    }
+  const isTarget = (path) =>
+    path !== 'lint-rules.config.json' &&
+    matchesAnyPattern(path, config.forbiddenWords.include) &&
+    !matchesAnyPattern(path, config.forbiddenWords.exclude);
+
+  const scanFile = (path, content) => {
     if (content.includes(0)) {
-      continue;
+      return;
     }
     const lines = content.toString('utf8').split('\n');
     lines.forEach((line, index) => {
@@ -77,11 +72,22 @@ const main = () => {
           violations.push({ path, line: index + 1, text: match[0], category: entry.category });
           triggeredCategories.set(entry.category.id, entry.category);
           if (match[0] === '') {
-            entry.regex.lastIndex += 1;
+            const codePoint = line.codePointAt(entry.regex.lastIndex);
+            entry.regex.lastIndex += codePoint !== undefined && codePoint > 0xffff ? 2 : 1;
           }
         }
       }
     });
+  };
+
+  if (staged) {
+    await forEachStagedFile(process.cwd(), isTarget, scanFile);
+  } else {
+    for (const { path, content } of readTrackedFiles(process.cwd())) {
+      if (isTarget(path)) {
+        scanFile(path, content);
+      }
+    }
   }
 
   if (violations.length === 0) {
@@ -101,7 +107,7 @@ const main = () => {
 };
 
 try {
-  process.exit(main());
+  process.exit(await main());
 } catch (error) {
   console.error(error.message);
   process.exit(error instanceof ConfigError ? 2 : 1);

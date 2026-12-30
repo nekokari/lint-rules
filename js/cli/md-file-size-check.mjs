@@ -52,10 +52,10 @@ const main = () => {
   const stripPrefix = (path) =>
     options.strip !== '' && path.startsWith(options.strip) ? path.slice(options.strip.length) : path;
 
-  const filePaths =
-    options.files.length > 0
-      ? options.files
-      : listTrackedFiles(process.cwd()).filter((path) => path.endsWith('.md'));
+  const fromAutoList = options.files.length === 0;
+  const filePaths = fromAutoList
+    ? listTrackedFiles(process.cwd()).filter((path) => path.endsWith('.md'))
+    : options.files;
 
   const violations = [];
   for (const path of filePaths) {
@@ -64,7 +64,15 @@ const main = () => {
       continue;
     }
     const absolutePath = path.startsWith('/') ? path : join(process.cwd(), path);
-    const content = readFileSync(absolutePath, 'utf8');
+    let content;
+    try {
+      content = readFileSync(absolutePath, 'utf8');
+    } catch (error) {
+      if (fromAutoList && error.code === 'ENOENT') {
+        continue;
+      }
+      throw error;
+    }
     if (relative === AGENTS_FILE || relative.endsWith(`/${AGENTS_FILE}`)) {
       const lines = content.split('\n');
       if (lines.at(-1) === '') {

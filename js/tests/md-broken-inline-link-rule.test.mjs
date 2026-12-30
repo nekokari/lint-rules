@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { findBrokenInlineLinks } from '../markdownlint/md-broken-inline-link-rule.mjs';
+import rule, { findBrokenInlineLinks } from '../markdownlint/md-broken-inline-link-rule.mjs';
+import { violationsOf } from './md-test-helpers.mjs';
 
 test('行末で閉じていないリンクを検出する', () => {
     const lines = [
@@ -256,4 +257,10 @@ test('行頭がコードスパンの行はフェンス開始として扱わな�
     ];
 
     assert.deepEqual(findBrokenInlineLinks(lines), [1]);
+});
+
+test('入れ子リスト内のインデントされたフェンス内部は検査しない', async () => {
+    const fixture = ['- a', '  - b', '    ```bash', '    code [x](y', '    ```'].join('\n');
+
+    assert.deepEqual(await violationsOf(rule, fixture), []);
 });

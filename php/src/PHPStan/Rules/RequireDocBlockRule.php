@@ -121,11 +121,6 @@ final readonly class RequireDocBlockRule implements Rule
         return ! $this->isOverride($classReflection, $methodName);
     }
 
-    /**
-     * 親クラスまたはインターフェースで宣言済みのメソッドかどうかを判定する。
-     *
-     * 親クラスの private メソッドはオーバーライドではないため false を返す。
-     */
     private function isOverride(ClassReflection $classReflection, string $methodName): bool
     {
         $parent = $classReflection->getParentClass();
@@ -133,9 +128,9 @@ final readonly class RequireDocBlockRule implements Rule
             $parentHasMethod = $parent->hasNativeMethod($methodName);
             if ($parentHasMethod) {
                 $parentMethod = $parent->getNativeMethod($methodName);
-                $isPrivate = $parentMethod->isPrivate();
-
-                return ! $isPrivate;
+                if (! $parentMethod->isPrivate()) {
+                    return true;
+                }
             }
         }
 

@@ -54,7 +54,6 @@ const generatedConfigPath = () => {
   const config = {
     config: {
       default: false,
-      MD013: { line_length: 80 },
       'table-integrity': true,
       'no-soft-wrap': true,
       'broken-inline-link': true,

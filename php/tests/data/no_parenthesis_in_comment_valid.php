@@ -9,6 +9,7 @@ declare(strict_types=1);
  * @method static self sample(string $value)
  *
  * @param  Closure(Factory): Messaging  $factory  型表記のカッコは対象外であり、説明部分のカッコは検査する
+ * @param  callable(int $x): bool  $callback  説明文である。
  * @return Closure(Factory): Messaging
  */
 final class CommentParenthesisPassed

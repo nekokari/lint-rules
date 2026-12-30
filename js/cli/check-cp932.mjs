@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // CP932 文字種チェッカー。判定は rules-base/cp932-bitmap.mjs のビットマップで行う。
 import { isCp932Encodable } from '../../rules-base/cp932-bitmap.mjs';
-import { readStagedFiles, readTrackedFiles } from '../lib/git-files.mjs';
+import { forEachStagedFile, readTrackedFiles } from '../lib/git-files.mjs';
 import { ConfigError, loadConfig, matchesAnyPattern, parseCodePointRange } from '../lib/load-config.mjs';
 
 const parseArgs = (argv) => {
@@ -16,7 +16,7 @@ const parseArgs = (argv) => {
   return staged;
 };
 
-const main = () => {
+const main = async () => {
   const staged = parseArgs(process.argv.slice(2));
   const config = loadConfig(process.cwd());
   if (!config.cp932.enabled) {
@@ -27,25 +27,21 @@ const main = () => {
   const isAllowed = (character, codePoint) =>
     allowedChars.has(character) || allowedRanges.some(([from, to]) => codePoint >= from && codePoint <= to);
 
-  const files = staged ? readStagedFiles(process.cwd()) : readTrackedFiles(process.cwd());
   const violations = [];
   const decoder = new TextDecoder('utf-8', { fatal: true });
-  for (const { path, content } of files) {
-    if (!matchesAnyPattern(path, config.cp932.include)) {
-      continue;
-    }
-    if (matchesAnyPattern(path, config.cp932.exclude)) {
-      continue;
-    }
+  const isTarget = (path) =>
+    matchesAnyPattern(path, config.cp932.include) && !matchesAnyPattern(path, config.cp932.exclude);
+
+  const scanFile = (path, content) => {
     if (content.includes(0)) {
-      continue;
+      return;
     }
     let text;
     try {
       text = decoder.decode(content);
     } catch {
       violations.push(`${path}:1: (UTF-8 として読めないファイル)`);
-      continue;
+      return;
     }
     text.split('\n').forEach((line, index) => {
       for (const character of line) {
@@ -56,6 +52,16 @@ const main = () => {
         violations.push(`${path}:${index + 1}: ${character} (U+${codePoint.toString(16).toUpperCase().padStart(4, '0')})`);
       }
     });
+  };
+
+  if (staged) {
+    await forEachStagedFile(process.cwd(), isTarget, scanFile);
+  } else {
+    for (const { path, content } of readTrackedFiles(process.cwd())) {
+      if (isTarget(path)) {
+        scanFile(path, content);
+      }
+    }
   }
 
   if (violations.length === 0) {
@@ -69,7 +75,7 @@ const main = () => {
 };
 
 try {
-  process.exit(main());
+  process.exit(await main());
 } catch (error) {
   console.error(error.message);
   process.exit(error instanceof ConfigError ? 2 : 1);

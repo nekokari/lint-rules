@@ -160,3 +160,26 @@ test('違反時のメッセージは なぜ/対処/NG/OK を含む', () => {
         rmSync(dir, { recursive: true, force: true });
     }
 });
+
+test('引数なしの自動列挙では未ステージ削除ファイルの ENOENT を無視する', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'md-size-deleted-'));
+    try {
+        spawnSync('git', ['init', '--quiet', '--initial-branch=main'], { cwd: dir });
+        const file = path.join(dir, 'gone.md');
+        writeFileSync(file, '短い文書。\n');
+        spawnSync('git', ['add', 'gone.md'], { cwd: dir });
+        rmSync(file);
+
+        const result = spawnSync(process.execPath, [cliPath], { cwd: dir, encoding: 'utf8' });
+        assert.equal(result.status, 0, result.stderr);
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+test('明示引数で渡した存在しないパスはエラーにする', () => {
+    const result = spawnSync(process.execPath, [cliPath, 'does-not-exist.md'], { encoding: 'utf8' });
+
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /ENOENT/);
+});

@@ -76,5 +76,11 @@ describe('load-config', () => {
     assert.equal(matchesAnyPattern('xvendor/doc.md', ['vendor/**']), false);
     assert.equal(matchesAnyPattern('build/Console/README.md', ['build/Console/README.md']), true);
     assert.equal(matchesAnyPattern('docs/guide.md', ['*.php']), false);
+    assert.equal(matchesAnyPattern('packages/app/generated/example.php', ['packages/*/generated/**']), true);
+    assert.equal(matchesAnyPattern('packages/app/generated/deep/example.php', ['packages/*/generated/**']), true);
+    assert.equal(matchesAnyPattern('packages/app/other/example.php', ['packages/*/generated/**']), false);
+    assert.equal(matchesAnyPattern('example.php', ['**/*.php']), true);
+    assert.equal(matchesAnyPattern('src/example.php', ['**/*.php']), true);
+    assert.equal(matchesAnyPattern('src/deep/example.php', ['**/*.php']), true);
   });
 });

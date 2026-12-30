@@ -9,8 +9,17 @@
 - 禁止語検査は `node .cache/lint-rules/js/cli/check-forbidden-words.mjs` で実行し、ステージ済み内容の検査には `--staged` を付ける。
 - CP932 検査は `node .cache/lint-rules/js/cli/check-cp932.mjs` で実行し、ステージ済み内容の検査には `--staged` を付ける。
 - Markdown 検査は `node .cache/lint-rules/js/cli/run-markdownlint.mjs` で実行し、サイズ上限は `node .cache/lint-rules/js/cli/md-file-size-check.mjs` で検査する。
-- コミットメッセージ検査は `.cache/lint-rules/node_modules/.bin/commitlint` と `.cache/lint-rules/js/commitlint/commitlint.config.mjs` を使う。
-- PHPStan では `.cache/lint-rules/php/extensions/comment-rules.neon` と `.cache/lint-rules/php/extensions/migration-no-down.neon` を `includes` へ追加する。
+- コミットメッセージ検査は初回の同期後に `npm ci --prefix .cache/lint-rules --ignore-scripts --no-audit --no-fund` を実行して用意する `.cache/lint-rules/node_modules/.bin/commitlint` と `.cache/lint-rules/js/commitlint/commitlint.config.mjs` を使う。
+- PHPStan では次の NEON 設定例のように `revision.neon` と各プリセットを `includes` へ追加する。`revision.neon` を読み込むと、main の HEAD SHA が更新されるたびに PHPStan の結果キャッシュが破棄され、同期した最新の規則で解析される。
+
+```neon
+includes:
+    - .cache/lint-rules/php/revision.neon
+    - .cache/lint-rules/php/extensions/comment-rules.neon
+    - .cache/lint-rules/php/extensions/migration-no-down.neon
+```
+
+呼び出し側の `composer.json` の `autoload-dev.psr-4` に `"Nekokari\\LintRules\\"` への対応付けとして `".cache/lint-rules/php/src/"` を登録し、`autoload-dev.exclude-from-classmap` に `".cache/lint-rules/"` を追加して `composer dump-autoload` を実行する。`exclude-from-classmap` により、2 回目以降の `.cache/lint-rules` 更新では `composer dump-autoload` が不要で最新クラスが読み込まれる。
 
 ## 設定
 
@@ -26,7 +35,7 @@
 | `markdown.fileSizeCheck.maxChars` | Markdown ファイルの最大文字数である。 |
 | `markdown.fileSizeCheck.agentsMaxLines` | `AGENTS.md` の最大行数である。 |
 
-PHPStan 側の規則ごとの有効化と除外パスと参照文書名は `phpstan.neon` の `parameters.lintRules` で指定する。既定の対象名前空間は `App\`、既定の除外パスは `/build/`、DocBlock 説明文の最大文字数は 100 である。
+PHPStan 側の規則の有効化はプリセットの `includes` 単位で選択する。`comment-rules.neon` はコメント系 6 ルール、`migration-no-down.neon` はマイグレーションの `down` 禁止ルールを登録する。除外パスと対象名前空間と参照文書名と説明文の最大文字数は `phpstan.neon` の `parameters.lintRules` で指定する。既定の対象名前空間は `App\`、既定の除外パスは `/build/`、DocBlock 説明文の最大文字数は 100 である。
 
 ## 構成
 
@@ -40,7 +49,16 @@ PHPStan 側の規則ごとの有効化と除外パスと参照文書名は `phps
 
 ## CI
 
-呼び出し側は再利用ワークフローである `<https://github.com/nekokari/lint-rules/blob/main/.github/workflows/lint.yml>` を `uses` で参照するだけで、禁止語検査と CP932 検査と Markdown 検査とコミットメッセージ検査が `Shared Lint / Lint Rules` のチェック名で実行される。このリポジトリ自身は同一ワークフローを相対参照で呼び出し、規則変更を含む差分でも変更後の規則で自己検査する。
+呼び出し側は次のジョブを追加するだけで、禁止語検査と CP932 検査と Markdown 検査とコミットメッセージ検査が実行される。親ジョブの `name` を `Shared Lint` とすると、チェック名は `Shared Lint / Lint Rules` になる。
+
+```yaml
+jobs:
+  shared-lint:
+    name: Shared Lint
+    uses: nekokari/lint-rules/.github/workflows/lint.yml@main
+```
+
+このリポジトリ自身は同一ワークフローを相対参照で呼び出し、規則変更を含む差分でも変更後の規則で自己検査する。
 
 ## テスト
 

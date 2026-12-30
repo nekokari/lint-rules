@@ -61,16 +61,10 @@ final class NoParenthesisInCommentRule implements Rule
                 // タグ行の型表記は対象外にし変数名より後ろの説明だけを検査する。
                 $isTagLine = str_starts_with($trimmedCommentLine, '@');
                 if ($isTagLine) {
-                    $variableMatchFound = preg_match(
-                        pattern: '/\$[\w\\\\]+/',
-                        subject: $trimmedCommentLine,
-                        matches: $variableMatches,
-                        flags: PREG_OFFSET_CAPTURE,
-                    ) === 1;
-                    if (! $variableMatchFound) {
+                    $descriptionStart = $this->descriptionStart($trimmedCommentLine);
+                    if ($descriptionStart === null) {
                         continue;
                     }
-                    $descriptionStart = $variableMatches[0][1] + strlen($variableMatches[0][0]);
                     $trimmedCommentLine = substr($trimmedCommentLine, $descriptionStart);
                 }
                 $hasParenthesis = preg_match('/[()（）]/u', $trimmedCommentLine) === 1;
@@ -87,6 +81,34 @@ final class NoParenthesisInCommentRule implements Rule
         }
 
         return $errors;
+    }
+
+    private function descriptionStart(string $tagLine): ?int
+    {
+        $depth = 0;
+        $length = strlen($tagLine);
+        for ($offset = 0; $offset < $length; $offset++) {
+            $character = $tagLine[$offset];
+            if ($character === '(' || $character === '{' || $character === '[' || $character === '<') {
+                $depth++;
+            } elseif ($character === ')' || $character === '}' || $character === ']' || $character === '>') {
+                if ($depth > 0) {
+                    $depth--;
+                }
+            } elseif ($character === '$' && $depth === 0) {
+                $nextOffset = $offset + 1;
+                if ($nextOffset >= $length || preg_match('/[\w\\\\]/', $tagLine[$nextOffset]) !== 1) {
+                    continue;
+                }
+                while ($nextOffset < $length && preg_match('/[\w\\\\]/', $tagLine[$nextOffset]) === 1) {
+                    $nextOffset++;
+                }
+
+                return $nextOffset;
+            }
+        }
+
+        return null;
     }
 
     private function message(): string
