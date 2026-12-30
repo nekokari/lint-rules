@@ -1,14 +1,14 @@
 # lint-rules
 
-PHPStan ルールと markdownlint カスタムルールと ESLint プラグインと commitlint 共通設定と禁止語・CP932・Markdown サイズの CLI を提供する公開パッケージである。
+PHPStan ルールと markdownlint カスタムルールと ESLint プラグインと commitlint 共通設定と禁止語・CP932・Markdown サイズ・guards の CLI を提供する公開パッケージである。
 
 ## 提供するルール
 
 - PHPStan ルールと属性 Visitor と部分解析設定と共通ヘルパーを `php/extensions` の NEON プリセットで提供する。
 - markdownlint のカスタムルールを提供する。ルール名は短い名前と `md-` 接頭辞の両方で設定できる。
-- ESLint の `comment-no-parens` プラグインを提供する。
+- ESLint プラグインを提供する。コメントの規約と `tv` のクラス値の並びと `className` の形を検査する。
 - commitlint の共通設定を提供する。形式ルールは持たず、禁止語検査とカッコ禁止の検査だけを登録する。
-- 禁止語検査と CP932 検査と Markdown サイズ検査の CLI および共通 Git フック `hooks/pre-commit.sh`・`hooks/commit-msg.sh` を同梱する。
+- 禁止語検査と CP932 検査と Markdown サイズ検査と guards 検査の CLI および共通 Git フック `hooks/pre-commit.sh`・`hooks/commit-msg.sh` を同梱する。
 
 ## バージョンと更新方針
 
@@ -104,10 +104,19 @@ parameters:
 
 ### ESLint
 
-flat config でプラグインを登録する。オプションは `allowCodeSpans` と `allowUrls` と `allowDirectives` であり、既定値は順に `false` と `false` と `true` である。`allowDirectives` が `true` の間はディレクティブ行と JSDoc の型記法の中のカッコを許可する。
+flat config でプラグインを登録する。`comment-no-parens` のオプションは `allowCodeSpans` と `allowUrls` と `allowDirectives` であり、既定値は順に `false` と `false` と `true` である。`allowDirectives` が `true` の間はディレクティブ行と JSDoc の型記法の中のカッコを許可する。
+
+コメント行の長さと連続する行コメントの文末と JSDoc の説明文の文末と長さを検査するルールを提供する。最大長は `maxLength` オプションで変えられる。`tv` のクラス値をカテゴリ順の配列へ整列する `enforce-class-groups` は `tailwind-merge` を読み込むため、利用元の `peerDependencies` へ `tailwind-merge` を入れる。`spacingAny` を `true` にすると任意の spacing 値を spacing として分類し、`extraMediaVariantPrefixes` へ追加のメディア系プレフィックスを渡せる。`className` へ渡せる値の形は `restricted-class-name` が制限する。
 
 ```js
-import lintRules from '@nekokari/lint-rules/eslint';
+import lintRules, { styleRestrictedSyntax } from '@nekokari/lint-rules/eslint';
+
+const localSelectors = [
+  {
+    message: 'リポジトリ固有の制限をここへ書く。',
+    selector: 'JSXOpeningElement[name.name="h1"]',
+  },
+];
 
 export default [
   {
@@ -115,14 +124,45 @@ export default [
       '@nekokari/lint-rules': lintRules,
     },
     rules: {
-      '@nekokari/lint-rules/comment-no-parens': [
+      '@nekokari/lint-rules/comment-no-parens': 'error',
+      '@nekokari/lint-rules/comment-max-line-length': ['error', { maxLength: 100 }],
+      '@nekokari/lint-rules/comment-multi-line-endings': 'error',
+      '@nekokari/lint-rules/docblock-line-endings': 'error',
+      '@nekokari/lint-rules/docblock-text-length': ['error', { maxLength: 80 }],
+      '@nekokari/lint-rules/enforce-class-groups': [
         'error',
-        { allowCodeSpans: true, allowUrls: true, allowDirectives: true },
+        { spacingAny: true, extraMediaVariantPrefixes: ['tablet'] },
       ],
+      '@nekokari/lint-rules/restricted-class-name': 'error',
+      'no-restricted-syntax': ['error', ...styleRestrictedSyntax, ...localSelectors],
     },
   },
 ];
 ```
+
+`styleRestrictedSyntax` は一般ファイル向けの共通セレクタである。`*.style.ts` の値 export の制限は `styleFileExportRestrictedSyntax` として同じエントリから読み込み、対象ファイルが `*.style.ts` のブロックでだけ渡す。リポジトリ固有のセレクタは利用元の配列に置き、上の例のように結合する。
+
+### lint-rules-guards
+
+`lint-rules-guards` は lint の回避コメントと対象になるファイル名を検査する CLI である。`--staged` を付けると Git インデックスの内容を検査し、付けない場合は追跡ファイルを検査する。設定は `lint-rules.config.json` の `guards` へ書く。
+
+```json
+{
+  "guards": {
+    "suppressions": {
+      "enabled": true,
+      "patterns": ["biome-ignore|eslint-disable|react-doctor-disable"],
+      "exclude": ["src/generated/**"]
+    },
+    "fileNames": {
+      "enabled": true,
+      "patterns": ["Regression\\.(test|spec)\\."]
+    }
+  }
+}
+```
+
+`node_modules/.bin/lint-rules-guards --staged` のように実行する。`enabled` が `true` で `patterns` が空なら設定エラーとして終了コード `2` で終わる。違反は `guards.suppressions` と `guards.fileNames` の別が分かる形で標準エラーへ出し、終了コード `1` で終わる。
 
 ### commitlint
 
@@ -162,25 +202,7 @@ export default sharedConfig;
 }
 ```
 
-| 設定 | 既定値 | 要点 |
-| --- | --- | --- |
-| `forbiddenWords.enabled` | `true` | 禁止語検査の有効化である。 |
-| `forbiddenWords.extra` | `[]` | 共通禁止語へ追加する語と正規表現である。 |
-| `forbiddenWords.include` | `["*.md", "*.php", "*.ts", "*.tsx", "*.js", "*.jsx", "*.mjs", "*.cjs", "*.css", "*.yml", "*.yaml", "*.sh", "*.tf", "*.tpl"]` | 禁止語検査の対象である。 |
-| `forbiddenWords.exclude` | `["lint-rules.config.json", ".coderabbit.yaml"]` | 禁止語検査の除外である。 |
-| `cp932.enabled` | `true` | CP932 文字種検査の有効化である。 |
-| `cp932.allowedChars` | `""` | CP932 で表現できないが許容する文字である。 |
-| `cp932.allowedCodePointRanges` | `[]` | 許容するコードポイント範囲である。 |
-| `cp932.include` | `["*.php", "*.ts", "*.tsx", "*.js", "*.jsx", "*.md"]` | 文字種検査の対象である。 |
-| `cp932.exclude` | `[]` | 文字種検査の除外である。 |
-| `commitlint.forbiddenWords` | `true` | コミットメッセージへの禁止語適用である。 |
-| `commitlint.ignoreWords` | `[]` | コミットメッセージ検査から外す追加語である。 |
-| `commitlint.noParens` | `false` | コミットメッセージでのカッコ禁止である。 |
-| `markdown.enabled` | `true` | Markdown 検査の有効化である。 |
-| `markdown.fileSizeCheck.enabled` | `true` | サイズ検査の有効化である。 |
-| `markdown.fileSizeCheck.maxChars` | `10000` | Markdown ファイルの最大文字数である。 |
-| `markdown.fileSizeCheck.agentsMaxLines` | `150` | AGENTS.md の最大行数である。 |
-| `markdown.fileSizeCheck.exclude` | `["vendor/**", "node_modules/**", ".agents/**"]` | サイズ検査の除外である。 |
+設定キーの型と既定値は `js/lib/load-config.mjs` のスキーマ定義と `DEFAULT_CONFIG` を正とする。
 
 ## pre-commit への組み込み
 

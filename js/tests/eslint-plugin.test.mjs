@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { describe, it } from 'node:test';
 import { Linter } from 'eslint';
-import plugin from '../eslint/index.mjs';
+import plugin, {
+  styleFileExportRestrictedSyntax,
+  styleRestrictedSyntax,
+} from '../eslint/index.mjs';
+
+const repoRoot = resolve(import.meta.dirname, '../..');
 
 const linter = new Linter();
 
@@ -55,8 +64,80 @@ describe('comment-no-parens rule', () => {
 
   it('プラグインは meta とルールを公開する', () => {
     assert.equal(plugin.meta.name, '@nekokari/lint-rules');
-    assert.equal(plugin.meta.version, '1.0.0');
-    assert.ok(plugin.rules['comment-no-parens']);
+    assert.equal(plugin.meta.version, '1.2.0');
+    assert.deepEqual(Object.keys(plugin.rules).sort(), [
+      'comment-max-line-length',
+      'comment-multi-line-endings',
+      'comment-no-parens',
+      'docblock-line-endings',
+      'docblock-text-length',
+      'enforce-class-groups',
+      'restricted-class-name',
+    ]);
+  });
+
+  it('例外を全て無効にすると全てのカッコ文字種を検出し同じメッセージを出す', () => {
+    const options = {
+      allowCodeSpans: false,
+      allowUrls: false,
+      allowDirectives: false,
+    };
+    const messages = verify('// 前提 (詳細は省く)\nconst value = 1;\n', options);
+    // 1 行に 1 件だけ報告する。
+    assert.equal(messages.length, 1);
+    assert.equal(messages[0].column, 7);
+    assert.equal(
+      messages[0].message,
+      'コメント内にカッコの文字は書けません。補足はカッコを使わず本文に統合するか、文を分割してください',
+    );
+    assert.equal(count('// 前提（詳細は省く）\nconst value = 1;\n', options), 1);
+    assert.equal(count('// @ts-ignore 理由 (補足)\n', options), 1);
+    assert.equal(count('// `make(Class::class)` で解決する。\n', options), 1);
+    assert.equal(count('// https://example.com/a(b) を参照する。\n', options), 1);
+  });
+
+  it('styleRestrictedSyntax の named export を読み出せる', () => {
+    assert.ok(Array.isArray(styleRestrictedSyntax));
+    assert.ok(styleRestrictedSyntax.length > 0);
+    assert.ok(Array.isArray(styleFileExportRestrictedSyntax));
+  });
+
+  it('模擬利用元からパッケージ名経由でエントリを読める', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'lint-rules-consumer-'));
+    try {
+      mkdirSync(join(dir, 'node_modules', '@nekokari'), { recursive: true });
+      symlinkSync(
+        repoRoot,
+        join(dir, 'node_modules', '@nekokari', 'lint-rules'),
+        'dir',
+      );
+      writeFileSync(
+        join(dir, 'consumer.mjs'),
+        [
+          "import lintRules, { styleRestrictedSyntax } from '@nekokari/lint-rules/eslint';",
+          'console.log(JSON.stringify({ rules: Object.keys(lintRules.rules).sort(), style: Array.isArray(styleRestrictedSyntax) }));',
+          '',
+        ].join('\n'),
+      );
+      const result = spawnSync(process.execPath, [join(dir, 'consumer.mjs')], {
+        cwd: dir,
+        encoding: 'utf8',
+      });
+      assert.equal(result.status, 0, result.stderr);
+      const parsed = JSON.parse(result.stdout);
+      assert.deepEqual(parsed.rules, [
+        'comment-max-line-length',
+        'comment-multi-line-endings',
+        'comment-no-parens',
+        'docblock-line-endings',
+        'docblock-text-length',
+        'enforce-class-groups',
+        'restricted-class-name',
+      ]);
+      assert.equal(parsed.style, true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('複数行コメントの2行目以降はその行内の位置で報告する', () => {

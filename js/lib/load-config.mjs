@@ -30,6 +30,20 @@ export const DEFAULT_CONFIG = {
       exclude: ['vendor/**', 'node_modules/**', '.agents/**'],
     },
   },
+  guards: {
+    suppressions: {
+      enabled: false,
+      patterns: [],
+      include: ['*.js', '*.jsx', '*.ts', '*.tsx', '*.mjs', '*.cjs'],
+      exclude: [],
+    },
+    fileNames: {
+      enabled: false,
+      patterns: [],
+      include: ['*.js', '*.jsx', '*.ts', '*.tsx', '*.mjs', '*.cjs'],
+      exclude: [],
+    },
+  },
 };
 
 const SCHEMA = {
@@ -43,6 +57,14 @@ const SCHEMA = {
   },
   commitlint: { forbiddenWords: 'boolean', ignoreWords: 'stringArray', noParens: 'boolean' },
   markdown: { enabled: 'boolean', fileSizeCheck: 'object' },
+  guards: { suppressions: 'object', fileNames: 'object' },
+};
+
+const GUARDS_SECTION_SCHEMA = {
+  enabled: 'boolean',
+  patterns: 'stringArray',
+  include: 'stringArray',
+  exclude: 'stringArray',
 };
 
 const FILE_SIZE_CHECK_SCHEMA = {
@@ -125,6 +147,8 @@ export const resolveConfig = (raw) => {
     validateSection(section, raw[section], schema);
   }
   validateSection('markdown.fileSizeCheck', raw.markdown?.fileSizeCheck, FILE_SIZE_CHECK_SCHEMA);
+  validateSection('guards.suppressions', raw.guards?.suppressions, GUARDS_SECTION_SCHEMA);
+  validateSection('guards.fileNames', raw.guards?.fileNames, GUARDS_SECTION_SCHEMA);
 
   const config = structuredClone(DEFAULT_CONFIG);
   for (const section of Object.keys(config)) {
@@ -135,6 +159,13 @@ export const resolveConfig = (raw) => {
       config.markdown.enabled = raw.markdown.enabled ?? config.markdown.enabled;
       if (raw.markdown.fileSizeCheck !== undefined) {
         Object.assign(config.markdown.fileSizeCheck, raw.markdown.fileSizeCheck);
+      }
+    } else if (section === 'guards') {
+      if (raw.guards.suppressions !== undefined) {
+        Object.assign(config.guards.suppressions, raw.guards.suppressions);
+      }
+      if (raw.guards.fileNames !== undefined) {
+        Object.assign(config.guards.fileNames, raw.guards.fileNames);
       }
     } else {
       Object.assign(config[section], raw[section]);
