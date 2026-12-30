@@ -23,7 +23,7 @@ jobs:
           php-version: '8.4'
           coverage: none
       - name: Install dependencies
-        run: composer install --no-interaction --no-progress
+        run: composer update --no-interaction --no-progress
       - name: PHPStan
         run: vendor/bin/phpstan analyse
       - name: PHPUnit
@@ -44,7 +44,7 @@ jobs:
           php-version: '8.5'
           coverage: none
       - name: Install dependencies
-        run: composer install --no-interaction --no-progress
+        run: composer update --no-interaction --no-progress
       - name: PHPStan
         run: vendor/bin/phpstan analyse
       - name: PHPUnit
@@ -71,9 +71,9 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Test
         run: npm test
-
-  dogfood:
-    name: Self Dogfood Lint
-    permissions:
-      contents: read
-    uses: ./.github/workflows/lint.yml
+      - name: Dogfood lint
+        run: |
+          node js/cli/check-forbidden-words.mjs
+          node js/cli/check-cp932.mjs
+          node_modules/.bin/markdownlint-cli2
+          node js/cli/md-file-size-check.mjs

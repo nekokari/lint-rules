@@ -132,7 +132,7 @@ export function findBrokenTables(lines) {
 }
 
 export default {
-    names: ['table-integrity', 'md-table-integrity', 'table-integrity/header-separator'],
+    names: ['table-integrity', 'md-table-integrity'],
     description: 'テーブルに有効なヘッダ区切り行がありません。なぜ/対処/NG/OK はこのルールの MESSAGE 定数を参照',
     tags: ['table'],
     function: (params, onError) => {

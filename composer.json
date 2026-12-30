@@ -1,6 +1,6 @@
 {
     "name": "nekokari/lint-rules",
-    "description": "Shared lint rules: forbidden words, CP932, markdownlint, commitlint, PHPStan comment rules",
+    "description": "Shared PHPStan and JavaScript lint rules",
     "type": "library",
     "license": "proprietary",
     "require": {
@@ -17,13 +17,8 @@
     },
     "autoload-dev": {
         "psr-4": {
-            "Nekokari\\LintRules\\Tests\\": "php/tests/",
-            "App\\": "php/tests/data/app/",
-            "Domain\\": "php/tests/data/domain/"
-        },
-        "exclude-from-classmap": [
-            "php/tests/"
-        ]
+            "Nekokari\\LintRules\\Tests\\": "php/tests/"
+        }
     },
     "scripts": {
         "analyse": "phpstan analyse",

@@ -27,7 +27,7 @@ export const DEFAULT_CONFIG = {
       enabled: true,
       maxChars: 10000,
       agentsMaxLines: 150,
-      exclude: ['vendor/**', 'node_modules/**', '.agents/**', '.cache/**'],
+      exclude: ['vendor/**', 'node_modules/**', '.agents/**'],
     },
   },
 };
@@ -124,9 +124,7 @@ export const resolveConfig = (raw) => {
   for (const [section, schema] of Object.entries(SCHEMA)) {
     validateSection(section, raw[section], schema);
   }
-  if (raw.markdown?.fileSizeCheck !== undefined) {
-    validateSection('markdown.fileSizeCheck', raw.markdown.fileSizeCheck, FILE_SIZE_CHECK_SCHEMA);
-  }
+  validateSection('markdown.fileSizeCheck', raw.markdown?.fileSizeCheck, FILE_SIZE_CHECK_SCHEMA);
 
   const config = structuredClone(DEFAULT_CONFIG);
   for (const section of Object.keys(config)) {

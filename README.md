@@ -1,67 +1,199 @@
 # lint-rules
 
-共有リンティング規則のリポジトリである。呼び出し側リポジトリは `main` ブランチを `.cache/lint-rules` へ浅くクローンし、禁止語検査と CP932 検査と Markdown 検査とコミットメッセージ検査と PHPStan コメント規則を同一の定義で実行する。
+PHPStan のコメント系ルールと markdownlint のカスタムルールと ESLint プラグインと commitlint 共通設定と禁止語・CP932・Markdown サイズの CLI を提供する公開パッケージリポジトリである。
 
-## 使い方
+## 提供するルール
 
-呼び出し側は `scripts/sync-lint-rules.sh` を `bin/sync-lint-rules.sh` として配置し、初回はホストまたは CI ランナーで実行して `.cache/lint-rules` を取得する。取得後は `git` なしの実行環境からも `.cache/lint-rules` 配下を参照でき、PHPStan の結果キャッシュは生成される `php/revision.neon` のリビジョン値で自動的に破棄される。
+- PHPStan のコメント系ルール6件とマイグレーションの `down` 禁止ルールと共通ヘルパーを `php/extensions` の NEON プリセットで提供する。
+- markdownlint のカスタムルール5件を提供する。ルール名は短い名前と `md-` 接頭辞の両方で設定できる。
+- ESLint の `comment-no-parens` プラグインを提供する。
+- commitlint の共通設定を提供する。形式ルールは持たず、禁止語検査とカッコ禁止の検査だけを登録する。
+- 禁止語検査と CP932 検査と Markdown サイズ検査の CLI を `node_modules/.bin` の実行ファイルとして提供する。
 
-- 禁止語検査は `node .cache/lint-rules/js/cli/check-forbidden-words.mjs` で実行し、ステージ済み内容の検査には `--staged` を付ける。
-- CP932 検査は `node .cache/lint-rules/js/cli/check-cp932.mjs` で実行し、ステージ済み内容の検査には `--staged` を付ける。
-- Markdown 検査は `node .cache/lint-rules/js/cli/run-markdownlint.mjs` で実行し、サイズ上限は `node .cache/lint-rules/js/cli/md-file-size-check.mjs` で検査する。
-- コミットメッセージ検査は初回の同期後に `npm ci --prefix .cache/lint-rules --ignore-scripts --no-audit --no-fund` を実行して用意する `.cache/lint-rules/node_modules/.bin/commitlint` と `.cache/lint-rules/js/commitlint/commitlint.config.mjs` を使う。
-- PHPStan では次の NEON 設定例のように `revision.neon` と各プリセットを `includes` へ追加する。`revision.neon` を読み込むと、main の HEAD SHA が更新されるたびに PHPStan の結果キャッシュが破棄され、同期した最新の規則で解析される。
+## バージョンと更新方針
+
+バージョンはタグ `v1.0.0` の形式で管理する。各リポジトリは必要なときに `composer update` と `npm update` を実行して取り込み、取り込みのタイミングを選ぶ。
+
+## Composer への導入
+
+Packagist への登録は行っていないため、利用元の `composer.json` へ公開 VCS リポジトリとして参照先を追加する。
+
+```json
+{
+  "repositories": [
+    { "type": "vcs", "url": "https://github.com/nekokari/lint-rules" }
+  ],
+  "require-dev": {
+    "nekokari/lint-rules": "^1.0"
+  }
+}
+```
+
+`composer update nekokari/lint-rules` を実行すると `vendor/nekokari/lint-rules` へ入り、`vendor/autoload.php` でクラスが自動オートロードされる。
+
+## PHPStan への登録
+
+`phpstan.neon` の `includes` へ使うプリセットを追加する。`comment-rules.neon` はコメント系6ルールを登録し、`migration-no-down.neon` はマイグレーションの `down` 禁止ルールを登録するため、使う側だけを含める。
 
 ```neon
 includes:
-    - .cache/lint-rules/php/revision.neon
-    - .cache/lint-rules/php/extensions/comment-rules.neon
-    - .cache/lint-rules/php/extensions/migration-no-down.neon
+    - vendor/nekokari/lint-rules/php/extensions/comment-rules.neon
+    - vendor/nekokari/lint-rules/php/extensions/migration-no-down.neon
 ```
 
-呼び出し側の `composer.json` の `autoload-dev.psr-4` に `"Nekokari\\LintRules\\"` への対応付けとして `".cache/lint-rules/php/src/"` を登録し、`autoload-dev.exclude-from-classmap` に `".cache/lint-rules/"` を追加して `composer dump-autoload` を実行する。`exclude-from-classmap` により、2 回目以降の `.cache/lint-rules` 更新では `composer dump-autoload` が不要で最新クラスが読み込まれる。
+設定できる項目は `excludedPaths` と `targetNamespaces` と `requireDocBlockDoc` と `maxDocBlockTextLengthDoc` と `maxDocBlockTextLength` と `noParenthesisDoc` と `noAdjacentDocBlockDoc` と `docBlockSentenceEndDoc` と `migrationPaths` であり、既定値は各プリセットファイルの `parameters.lintRules` に定義されている。
 
-## 設定
+## JavaScript への導入
 
-リポジトリごとの設定はルートの `lint-rules.config.json` に集約する。判らないキーはエラーとして報告され、値の型が要件と異なる場合もエラーとして報告される。
+利用元の `package.json` の `devDependencies` へ次を指定し、`npm install` または `pnpm install` を実行する。
 
-| 設定 | 既定値の要点 |
-| --- | --- |
-| `forbiddenWords.extra` | 共通禁止語へ追加する語と正規表現の一覧である。 |
-| `forbiddenWords.include` と `forbiddenWords.exclude` | 検査対象と除外対象のパスである。 |
-| `cp932.allowedChars` | CP932 で表現できないが許容する文字の一覧である。 |
-| `cp932.allowedCodePointRanges` | 許容するコードポイント範囲の一覧である。 |
-| `commitlint.noParens` | コミットメッセージでのカッコ禁止の有効化である。 |
-| `markdown.fileSizeCheck.maxChars` | Markdown ファイルの最大文字数である。 |
-| `markdown.fileSizeCheck.agentsMaxLines` | `AGENTS.md` の最大行数である。 |
+```json
+{
+  "devDependencies": {
+    "@nekokari/lint-rules": "github:nekokari/lint-rules#v1.0.0"
+  }
+}
+```
 
-PHPStan 側の規則の有効化はプリセットの `includes` 単位で選択する。`comment-rules.neon` はコメント系 6 ルール、`migration-no-down.neon` はマイグレーションの `down` 禁止ルールを登録する。除外パスと対象名前空間と参照文書名と説明文の最大文字数は `phpstan.neon` の `parameters.lintRules` で指定する。既定の対象名前空間は `App\`、既定の除外パスは `/build/`、DocBlock 説明文の最大文字数は 100 である。
+### markdownlint
 
-## 構成
+`.markdownlint-cli2.jsonc` の `customRules` へパッケージ内ファイルのパスを書く。設定名には短い名前と `md-` 接頭辞の名前の両方が使える。
 
-- `rules-base/forbidden-words.json` は全リポジトリ共通の禁止語マスタであり、分類と書き換え誘導文を保持する。
-- `rules-base/cp932-bitmap.mjs` は Python 3 の `cp932` で表現できる文字のビットマップを保持する。
-- `php/src` と `php/extensions` は PHPStan のコメント規則七件と共通ヘルパーと規則登録用の NEON プリセットを保持する。
-- `js/cli` と `js/lib` は依存なしの Node 製検査コマンドと共通ライブラリを保持する。
-- `js/markdownlint` は Markdown カスタム規則五件を保持する。
-- `js/commitlint` は共通の commitlint 設定を保持する。
-- `scripts/sync-lint-rules.sh` は呼び出し側へ配布する同期スクリプトである。
+```json
+{
+  "config": {
+    "default": false,
+    "no-parens": true,
+    "md-no-soft-wrap": true,
+    "bullet-list-limit": true,
+    "broken-inline-link": true,
+    "table-integrity": true
+  },
+  "customRules": [
+    "./node_modules/@nekokari/lint-rules/js/markdownlint/md-no-parens-rule.mjs",
+    "./node_modules/@nekokari/lint-rules/js/markdownlint/md-no-soft-wrap-rule.mjs",
+    "./node_modules/@nekokari/lint-rules/js/markdownlint/md-bullet-list-limit-rule.mjs",
+    "./node_modules/@nekokari/lint-rules/js/markdownlint/md-broken-inline-link-rule.mjs",
+    "./node_modules/@nekokari/lint-rules/js/markdownlint/md-table-integrity-rule.mjs"
+  ]
+}
+```
 
-## CI
+### ESLint
 
-呼び出し側は次のジョブを追加するだけで、禁止語検査と CP932 検査と Markdown 検査とコミットメッセージ検査が実行される。親ジョブの `name` を `Shared Lint` とすると、チェック名は `Shared Lint / Lint Rules` になる。
+flat config でプラグインを登録する。オプションは `allowCodeSpans` と `allowUrls` と `allowDirectives` であり、既定値は順に `false` と `false` と `true` である。`allowDirectives` が `true` の間はディレクティブ行と JSDoc の型記法の中のカッコを許可する。
+
+```js
+import lintRules from '@nekokari/lint-rules/eslint';
+
+export default [
+  {
+    plugins: {
+      '@nekokari/lint-rules': lintRules,
+    },
+    rules: {
+      '@nekokari/lint-rules/comment-no-parens': [
+        'error',
+        { allowCodeSpans: true, allowUrls: true, allowDirectives: true },
+      ],
+    },
+  },
+];
+```
+
+### commitlint
+
+利用元の `commitlint.config.mjs` で共通設定を読み込んでそのまま使う。共通設定は既定で形式の強制なしで禁止語検査が有効であり、利用元の `lint-rules.config.json` の `forbiddenWords.extra` も禁止語検査の対象になる。カッコの禁止は `commitlint.noParens` を `true` にすると有効になる。
+
+```js
+import sharedConfig from '@nekokari/lint-rules/commitlint';
+
+export default sharedConfig;
+```
+
+### lint-rules.config.json
+
+リポジトリ固有の設定はルートの `lint-rules.config.json` に書く。
+
+```json
+{
+  "forbiddenWords": {
+    "extra": ["WordPress"],
+    "exclude": ["lint-rules.config.json", ".coderabbit.yaml", "docs/generated/**"]
+  },
+  "cp932": {
+    "allowedChars": "―",
+    "allowedCodePointRanges": [["U+1F1E6", "U+1F1FF"]]
+  },
+  "commitlint": {
+    "forbiddenWords": true,
+    "ignoreWords": [],
+    "noParens": false
+  },
+  "markdown": {
+    "fileSizeCheck": {
+      "maxChars": 10000,
+      "agentsMaxLines": 150
+    }
+  }
+}
+```
+
+| 設定 | 既定値 | 要点 |
+| --- | --- | --- |
+| `forbiddenWords.enabled` | `true` | 禁止語検査の有効化である。 |
+| `forbiddenWords.extra` | `[]` | 共通禁止語へ追加する語と正規表現である。 |
+| `forbiddenWords.include` | `["*.md", "*.php", "*.ts", "*.tsx", "*.js", "*.jsx", "*.mjs", "*.cjs", "*.css", "*.yml", "*.yaml", "*.sh", "*.tf", "*.tpl"]` | 禁止語検査の対象である。 |
+| `forbiddenWords.exclude` | `["lint-rules.config.json", ".coderabbit.yaml"]` | 禁止語検査の除外である。 |
+| `cp932.enabled` | `true` | CP932 文字種検査の有効化である。 |
+| `cp932.allowedChars` | `""` | CP932 で表現できないが許容する文字である。 |
+| `cp932.allowedCodePointRanges` | `[]` | 許容するコードポイント範囲である。 |
+| `cp932.include` | `["*.php", "*.ts", "*.tsx", "*.js", "*.jsx", "*.md"]` | 文字種検査の対象である。 |
+| `cp932.exclude` | `[]` | 文字種検査の除外である。 |
+| `commitlint.forbiddenWords` | `true` | コミットメッセージへの禁止語適用である。 |
+| `commitlint.ignoreWords` | `[]` | コミットメッセージ検査から外す追加語である。 |
+| `commitlint.noParens` | `false` | コミットメッセージでのカッコ禁止である。 |
+| `markdown.enabled` | `true` | Markdown 検査の有効化である。 |
+| `markdown.fileSizeCheck.enabled` | `true` | サイズ検査の有効化である。 |
+| `markdown.fileSizeCheck.maxChars` | `10000` | Markdown ファイルの最大文字数である。 |
+| `markdown.fileSizeCheck.agentsMaxLines` | `150` | AGENTS.md の最大行数である。 |
+| `markdown.fileSizeCheck.exclude` | `["vendor/**", "node_modules/**", ".agents/**"]` | サイズ検査の除外である。 |
+
+## pre-commit への組み込み
+
+初期準備として `composer install` と `npm ci` または `pnpm install` を実行し、`vendor` と `node_modules` を用意する。組み込みの主戦場は pre-commit であり、CI では既存の実行へ拡張として乗せる形にする。
 
 ```yaml
-jobs:
-  shared-lint:
-    name: Shared Lint
-    uses: nekokari/lint-rules/.github/workflows/lint.yml@main
+pre-commit:
+  commands:
+    forbidden-words:
+      run: node_modules/.bin/lint-rules-forbidden-words --staged
+    cp932:
+      run: node_modules/.bin/lint-rules-cp932 --staged
+    phpstan:
+      run: vendor/bin/phpstan analyse
+commit-msg:
+  commands:
+    commitlint:
+      run: node_modules/.bin/commitlint --edit {1}
 ```
 
-このリポジトリ自身は同一ワークフローを相対参照で呼び出し、規則変更を含む差分でも変更後の規則で自己検査する。
+`@commitlint/cli` が未導入の場合は `npx --yes @commitlint/cli@21` で実行できる。`.githooks` から呼ぶ場合も同じコマンドを使う。
 
-## テスト
+```sh
+#!/bin/sh
+node_modules/.bin/lint-rules-forbidden-words --staged
+node_modules/.bin/lint-rules-cp932 --staged
+vendor/bin/phpstan analyse
+```
+
+```sh
+#!/bin/sh
+exec npx --yes @commitlint/cli@21 --edit "$1"
+```
+
+## 開発
 
 - Node テストは `npm test` で実行する。
-- PHP テストは `vendor/bin/phpunit` で実行し、静的解析は `vendor/bin/phpstan analyse` で実行する。
-- 依存導入は `npm ci` と `composer install` で行う。
+- PHP の依存導入は `composer update` で行い、静的解析は `vendor/bin/phpstan analyse` で実行する。
+- PHP テストは `vendor/bin/phpunit` で実行する。

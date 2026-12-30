@@ -1,13 +1,24 @@
 {
-  "name": "lint-rules",
-  "version": "0.1.0",
-  "private": true,
+  "name": "@nekokari/lint-rules",
+  "version": "1.0.0",
   "type": "module",
+  "exports": {
+    "./eslint": "./js/eslint/index.mjs",
+    "./commitlint": "./js/commitlint/commitlint.config.mjs",
+    "./markdownlint/*": "./js/markdownlint/*.mjs",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "lint-rules-forbidden-words": "./js/cli/check-forbidden-words.mjs",
+    "lint-rules-cp932": "./js/cli/check-cp932.mjs",
+    "lint-rules-md-size": "./js/cli/md-file-size-check.mjs"
+  },
   "scripts": {
     "test": "node --test js/tests/*.test.mjs"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
+    "eslint": "^9.0.0",
     "markdown-it": "^15.0.1",
     "markdownlint-cli2": "^0.24.2"
   }

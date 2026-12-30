@@ -71,8 +71,6 @@ const collectBulletLimitLines = (tokens, maxItems, maxDepth) => {
   let quoteDepth = 0
   // 現セクションの順不同箇条書き項目数。見出しでリセットする
   let sectionBulletCount = 0
-  // 項目数超過はセクションあたり 1 回だけ報告し、超過後の各項目でスパムしない
-  let sectionLimitReported = false
   // 開いているリストの種別スタック。bulletDepth は 'bullet' の個数
   const listStack = []
   // bullet_list_open ごとの深さ違反報告済みフラグ。listStack と平行に保ち、
@@ -87,7 +85,6 @@ const collectBulletLimitLines = (tokens, maxItems, maxDepth) => {
     } else if (quoteDepth === 0 && token.type === 'heading_open') {
       // 見出しでセクションを切り替える。文書先頭〜最初の見出しまでを 1 セクションとして扱う
       sectionBulletCount = 0
-      sectionLimitReported = false
     } else if (token.type === 'bullet_list_open') {
       listStack.push('bullet')
       depthReportedStack.push(false)
@@ -106,9 +103,8 @@ const collectBulletLimitLines = (tokens, maxItems, maxDepth) => {
       // bullet なのでここに流れ込み、カウント・深さ検査の両方の対象になる
       const bulletDepth = listStack.filter((kind) => kind === 'bullet').length
       sectionBulletCount += 1
-      if (sectionBulletCount === maxItems + 1 && !sectionLimitReported) {
+      if (sectionBulletCount === maxItems + 1) {
         violations.add(token.lineNumber)
-        sectionLimitReported = true
       }
       if (bulletDepth > maxDepth && !depthReportedStack.at(-1)) {
         violations.add(token.lineNumber)

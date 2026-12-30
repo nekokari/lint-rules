@@ -20,6 +20,19 @@ final class RequireDocBlockRuleTest extends RuleTestCase
 
     private string $docReference = 'docs/rules/api-conventions.md';
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        require_once __DIR__.'/data/app/Services/MissingDocService.php';
+        require_once __DIR__.'/data/app/Services/ParentService.php';
+        require_once __DIR__.'/data/app/Services/ChildService.php';
+        require_once __DIR__.'/data/app/Services/ParentWithPrivateRun.php';
+        require_once __DIR__.'/data/app/Services/RunContract.php';
+        require_once __DIR__.'/data/app/Services/ChildImplementingContract.php';
+        require_once __DIR__.'/data/app/Services/ChildWithPrivateSameName.php';
+        require_once __DIR__.'/data/domain/Billing/InvoiceCalculator.php';
+    }
+
     protected function getRule(): Rule
     {
         return new RequireDocBlockRule(

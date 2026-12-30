@@ -1,5 +1,4 @@
-/.cache/
-/node_modules/
+/composer.lock
 /vendor/
-php/revision.neon
-.markdownlint-generated.jsonc
+/node_modules/
+/.phpunit.result.cache
