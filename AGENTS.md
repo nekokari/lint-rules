@@ -19,7 +19,7 @@
 - `php/src` は PHPStan ルールと共通ヘルパーの実装である。
 - `php/extensions` はプリセット NEON であり、提供するルールとパラメータを定義する。
 - `php/tests` は PHPUnit テストと fixture である。
-- `js/cli` は禁止語検査と CP932 検査と Markdown サイズ検査の CLI である。
+- `js/cli` は禁止語検査と CP932 検査と Markdown サイズ検査と guards 検査の CLI である。
 - `js/markdownlint` と `js/eslint` と `js/commitlint` は各ツールの提供物である。
 - `hooks` は共通 Git フックスクリプトである。
 - `rules-base` は禁止語などの基礎データである。
@@ -33,6 +33,7 @@ README にはルールの件数やパラメータの全キーを転記せず、�
 - 件数の固定値や全件の一覧や設定値の複製を手書きしない。
 - 説明は定義のある NEON ファイルを参照する形にする。
 - コードとドキュメントには現在の仕様と構成だけを書く。
+- markdownlint は組み込み `MD013` と `js/markdownlint` のカスタムルールを併用し、行長は `MD013` の設定で検査する。
 
 ## 品質チェック
 

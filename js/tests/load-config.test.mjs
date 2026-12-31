@@ -50,6 +50,34 @@ describe('load-config', () => {
     assert.throws(() => resolveConfig({ markdown: { fileSizeCheck: { maxChars: 0 } } }), ConfigError);
     assert.throws(() => resolveConfig({ cp932: { allowedCodePointRanges: [['1F600', 'x']] } }), ConfigError);
     assert.throws(() => resolveConfig(null), ConfigError);
+    assert.throws(() => resolveConfig({ guards: { unknown: true } }), ConfigError);
+    assert.throws(() => resolveConfig({ guards: { suppressions: { unknown: true } } }), ConfigError);
+    assert.throws(() => resolveConfig({ guards: { fileNames: { patterns: 'x' } } }), ConfigError);
+  });
+
+  it('guards の既定値と部分指定の合成を扱う', () => {
+    const defaults = resolveConfig({});
+    assert.deepEqual(defaults.guards, DEFAULT_CONFIG.guards);
+    assert.equal(defaults.guards.suppressions.enabled, false);
+    assert.deepEqual(defaults.guards.suppressions.include, [
+      '*.js',
+      '*.jsx',
+      '*.ts',
+      '*.tsx',
+      '*.mjs',
+      '*.cjs',
+    ]);
+    const config = resolveConfig({
+      guards: {
+        suppressions: { enabled: true, patterns: ['eslint-disable'] },
+        fileNames: { patterns: ['Regression\\.'] },
+      },
+    });
+    assert.equal(config.guards.suppressions.enabled, true);
+    assert.deepEqual(config.guards.suppressions.patterns, ['eslint-disable']);
+    assert.deepEqual(config.guards.suppressions.exclude, []);
+    assert.equal(config.guards.fileNames.enabled, false);
+    assert.deepEqual(config.guards.fileNames.patterns, ['Regression\\.']);
   });
 
   it('cwd から上方を探索して設定ファイルを見つける', () => {

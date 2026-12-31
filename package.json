@@ -1,6 +1,6 @@
 {
   "name": "@nekokari/lint-rules",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "type": "module",
   "exports": {
     "./eslint": "./js/eslint/index.mjs",
@@ -11,7 +11,8 @@
   "bin": {
     "lint-rules-forbidden-words": "./js/cli/check-forbidden-words.mjs",
     "lint-rules-cp932": "./js/cli/check-cp932.mjs",
-    "lint-rules-md-size": "./js/cli/md-file-size-check.mjs"
+    "lint-rules-md-size": "./js/cli/md-file-size-check.mjs",
+    "lint-rules-guards": "./js/cli/check-guards.mjs"
   },
   "scripts": {
     "test": "node --test js/tests/*.test.mjs"
@@ -20,6 +21,7 @@
     "@commitlint/cli": "^21.3.0",
     "eslint": "^9.0.0",
     "markdown-it": "^15.0.1",
-    "markdownlint-cli2": "^0.24.2"
+    "markdownlint-cli2": "^0.24.2",
+    "typescript-eslint": "^8.66.0"
   }
 }
