@@ -5,7 +5,8 @@
     "no-soft-wrap": true,
     "broken-inline-link": true,
     "bullet-list-limit": true,
-    "no-parens": true
+    "no-parens": true,
+    "MD013": { "line_length": 160, "strict": true, "code_blocks": false, "tables": false, "heading_line_length": 160 }
   },
   "customRules": [
     "./js/markdownlint/md-table-integrity-rule.mjs",

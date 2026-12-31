@@ -33,7 +33,9 @@ Packagist への登録は行っていないため、利用元の `composer.json`
 
 ## PHPStan への登録
 
-`phpstan.neon` の `includes` へ使うプリセットを列挙する。プリセット間でサービスは重複しない。pre-commit の部分解析は利用元の `phpstan.neon` と `phpstan-partial-run.neon` を別ファイルで `includes` に並べて `method.unused`・`property.unused`・`constant.unused` を除外する。
+`phpstan.neon` の `includes` へ使うプリセットを列挙する。プリセット間でサービスは重複しない。
+
+pre-commit の部分解析は利用元の `phpstan.neon` と `phpstan-partial-run.neon` を別ファイルで `includes` に並べて `method.unused`・`property.unused`・`constant.unused` を除外する。
 
 ```neon
 includes:
@@ -57,7 +59,7 @@ includes:
 | `openapi-rules.neon` | OpenAPI 属性の契約と日本語テキストの規約 |
 | `phpstan-partial-run.neon` | 部分解析の未使用誤検出の除外設定 |
 
-各ルールのカスタマイズ可能なパラメータは `parameters.lintRules` で上書きでき、キー・型・既定値は各プリセット NEON 内の `parametersSchema` と `parameters` を正とする。リストを置換する場合は末尾へ `!` を付けた `excludedPaths!` の形を使う。
+各ルールのパラメータは `parameters.lintRules` で上書きできる。キー・型・既定値は各プリセット NEON の `parametersSchema` と `parameters` を正とする。リストを置換する場合は末尾へ `!` を付けた `excludedPaths!` を使う。
 
 ```neon
 parameters:
@@ -82,6 +84,8 @@ parameters:
 
 `.markdownlint-cli2.jsonc` の `customRules` へパッケージ内ファイルのパスを書く。設定名には短い名前と `md-` 接頭辞の名前の両方が使える。
 
+行長は組み込みの `MD013` を併用する。`strict: true` では空白を含まない日本語の行にも `line_length` の上限を適用する。
+
 ```json
 {
   "config": {
@@ -90,7 +94,8 @@ parameters:
     "md-no-soft-wrap": true,
     "bullet-list-limit": true,
     "broken-inline-link": true,
-    "table-integrity": true
+    "table-integrity": true,
+    "MD013": { "line_length": 160, "strict": true, "code_blocks": false, "tables": false, "heading_line_length": 160 }
   },
   "customRules": [
     "./node_modules/@nekokari/lint-rules/js/markdownlint/md-no-parens-rule.mjs",
@@ -104,12 +109,17 @@ parameters:
 
 ### ESLint
 
-flat config でプラグインを登録する。`comment-no-parens` のオプションは `allowCodeSpans` と `allowUrls` と `allowDirectives` であり、既定値は順に `false` と `false` と `true` である。`allowDirectives` が `true` の間はディレクティブ行と JSDoc の型記法の中のカッコを許可する。
+flat config でプラグインを登録する。`comment-no-parens` のオプションは `allowCodeSpans` と `allowUrls` と `allowDirectives` であり、既定値は順に `false` と `false` と `true` である。
+
+`allowDirectives` が `true` の間はディレクティブ行と JSDoc の型記法の中のカッコを許可する。
 
 コメント行の長さと連続する行コメントの文末と JSDoc の説明文の文末と長さを検査するルールを提供する。最大長は `maxLength` オプションで変えられる。`className` へ渡せる値の形は `restricted-class-name` が制限する。
 
 ```js
-import lintRules, { styleRestrictedSyntax } from '@nekokari/lint-rules/eslint';
+import lintRules, {
+  styleFileExportRestrictedSyntax,
+  styleRestrictedSyntax,
+} from '@nekokari/lint-rules/eslint';
 
 const localSelectors = [
   {
@@ -120,6 +130,8 @@ const localSelectors = [
 
 export default [
   {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['**/*.style.ts'],
     plugins: {
       '@nekokari/lint-rules': lintRules,
     },
@@ -133,10 +145,20 @@ export default [
       'no-restricted-syntax': ['error', ...styleRestrictedSyntax, ...localSelectors],
     },
   },
+  {
+    files: ['**/*.style.ts'],
+    rules: {
+      'no-restricted-syntax': ['error', ...styleFileExportRestrictedSyntax],
+    },
+  },
 ];
 ```
 
-`styleRestrictedSyntax` は一般ファイル向けの共通セレクタである。`*.style.ts` の値 export の制限は `styleFileExportRestrictedSyntax` として同じエントリから読み込み、対象ファイルが `*.style.ts` のブロックでだけ渡す。リポジトリ固有のセレクタは利用元の配列に置き、上の例のように結合する。
+`styleRestrictedSyntax` は一般ファイル向けである。`tv()` と `cva()` は `*.style.ts` にだけ書ける制限を含むため、この配列を渡すブロックでは `**/*.style.ts` を `ignores` で対象外にする。
+
+`*.style.ts` の値 export の制限は `styleFileExportRestrictedSyntax` として同じエントリから読み込める。`*.style.ts` のブロックでのみ `no-restricted-syntax` へ渡す。
+
+リポジトリ固有のセレクタは利用元の配列に置き、上の例のように結合する。
 
 ### lint-rules-guards
 
@@ -158,11 +180,17 @@ export default [
 }
 ```
 
-`node_modules/.bin/lint-rules-guards --staged` のように実行する。`guards.fileNames` の `patterns` はリポジトリ相対パスではなくファイルの基本名に適用する。`enabled` が `true` で `patterns` が空なら設定エラーとして終了コード `2` で終わる。違反は `guards.suppressions` と `guards.fileNames` の別が分かる形で標準エラーへ出し、終了コード `1` で終わる。
+`node_modules/.bin/lint-rules-guards --staged` のように実行する。`guards.fileNames` の `patterns` はリポジトリ相対パスではなくファイルの基本名へ適用する。
+
+`enabled` が `true` で `patterns` が空なら設定エラーとして終了コード `2` で終わる。違反は `guards.suppressions` と `guards.fileNames` の別が分かる形で標準エラーへ出し、終了コード `1` で終わる。
 
 ### commitlint
 
-利用元の `commitlint.config.mjs` で共通設定を読み込んでそのまま使う。共通設定は既定で形式の強制なしで禁止語検査が有効であり、利用元の `lint-rules.config.json` の `forbiddenWords.extra` も禁止語検査の対象になる。カッコの禁止は `commitlint.noParens` を `true` にすると有効になる。
+利用元の `commitlint.config.mjs` で共通設定を読み込んでそのまま使う。
+
+共通設定は既定で形式の強制なしで禁止語検査が有効である。利用元の `lint-rules.config.json` の `forbiddenWords.extra` も禁止語検査の対象になる。
+
+カッコの禁止は `commitlint.noParens` を `true` にすると有効になる。
 
 ```js
 import sharedConfig from '@nekokari/lint-rules/commitlint';
@@ -202,11 +230,17 @@ export default sharedConfig;
 
 ## pre-commit への組み込み
 
-初期準備として `composer install` や `npm ci` または `pnpm install` を実行しておく。利用元の `devDependencies` には、Markdown 検査を行う場合は `markdownlint-cli2` を、コミット文検査を行う場合は `@commitlint/cli` を追加しておく。フックが実行するコマンドは利用元の `node_modules/.bin` にインストールされたものだけであり、未導入の場合はエラーで終了する。
+初期準備として `composer install` や `npm ci` または `pnpm install` を実行しておく。
+
+利用元の `devDependencies` には、Markdown 検査を行う場合は `markdownlint-cli2` を、コミット文検査を行う場合は `@commitlint/cli` を追加しておく。
+
+フックが実行するコマンドは利用元の `node_modules/.bin` にインストールされたものだけであり、未導入の場合はエラーで終了する。
 
 PHPStan は `vendor/bin/phpstan` と `phpstan.neon` が存在し、かつ staged な `.php` ファイルがある場合に実行する。どちらかのファイルが無いリポジトリでは PHPStan のステップは実行されない。
 
-`.githooks/pre-commit` は共通スクリプトを呼ぶ数行だけにするのが推奨形であり、フロント系リポジトリではパスを `node_modules/@nekokari/lint-rules/hooks/pre-commit.sh` に読み替える。利用元の固有チェックを併用する場合は `set -e` の下で共通スクリプトを先に呼び、`exec` でプロセスを置換すると後続行が実行されないため `sh` で呼び出して後ろへ固有コマンドを続ける。
+`.githooks/pre-commit` は共通スクリプトを呼ぶ数行だけにするのが推奨形であり、フロント系リポジトリではパスを `node_modules/@nekokari/lint-rules/hooks/pre-commit.sh` に読み替える。
+
+利用元の固有チェックを併用する場合は `set -e` の下で共通スクリプトを先に呼び、`exec` でプロセスを置換すると後続行が実行されないため `sh` で呼び出して後ろへ固有コマンドを続ける。
 
 ```sh
 #!/bin/sh
