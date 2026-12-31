@@ -92,6 +92,7 @@ describe('check-forbidden-words CLI', () => {
       ['3', '系統', '取得元は {n} に分かれます。'],
       ['4', '選択肢', '利用者は {n} から一つを選びます。'],
       ['5', '種', '製品には {n} の色を用意します。'],
+      ['12', '種類', '候補は {n} を用意します。'],
     ];
     const sentences = combinations.map(([digit, counter, template]) =>
       template.replace('{n}', `${digit} ${counter}`),
@@ -115,11 +116,31 @@ describe('check-forbidden-words CLI', () => {
       '一覧表は 150 行の記録を収めます。',
       '柱を 2 本だけ立てて構造を支えます。',
       '小物入れには 3 個だけを並べます。',
+      '平均すると 2.5 種類の対象がある。',
+      '比率は 0.2 種類に相当する。',
+      '平均すると 2．5 種類の対象がある。',
     ];
     withTempGitRepo({}, (cwd) => {
       addFile(cwd, 'notes.md', `${sentences.join('\n')}\n`);
       const result = runCli(cwd);
       assert.equal(result.status, 0, result.stderr);
+    });
+  });
+
+  it('同一行に複数の列挙数の宣言がある場合はすべて検出する', () => {
+    const sentences = [
+      '入力方式は 2 種類と 3 系統を用意します。',
+      '入力方式は2種類3系統に分かれます。',
+      '平均すると 2.5 種類の対象があり、2 種類を用意します。',
+    ];
+    withTempGitRepo({}, (cwd) => {
+      addFile(cwd, 'count.md', `${sentences.join('\n')}\n`);
+      const result = runCli(cwd);
+      assert.equal(result.status, 1, result.stderr);
+      assert.match(result.stderr, /禁止語違反: 5 件/);
+      for (const text of ['2 種類', '3 系統', '2種類', '3系統']) {
+        assert.ok(result.stderr.includes(text), `${text} が報告されること`);
+      }
     });
   });
 
