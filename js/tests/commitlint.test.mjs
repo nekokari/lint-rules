@@ -41,6 +41,16 @@ describe('commitlint shared config', () => {
     });
   });
 
+  it('history 分類のベース禁止語を extra なしで検出する', () => {
+    withTempGitRepo({}, (cwd) => {
+      const res = runCommitlint(cwd, '後方互換を維持し不採用案を残す\n');
+      assert.notEqual(res.status, 0, res.stdout + res.stderr);
+      assert.match(res.stdout + res.stderr, /nekokari\/forbidden-words/);
+      assert.match(res.stdout + res.stderr, /後方互換/);
+      assert.match(res.stdout + res.stderr, /不採用/);
+    });
+  });
+
   it('commitlint.noParens=true のとき本文カッコを拒否しコードスパン内カッコは通す', () => {
     withTempGitRepo({ commitlint: { noParens: true } }, (cwd) => {
       const ok = runCommitlint(cwd, '`make(Class::class)` でコンテナ解決する\n');

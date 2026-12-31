@@ -12,7 +12,7 @@ PHPStan ルールと markdownlint カスタムルールと ESLint プラグイ�
 
 ## バージョンと更新方針
 
-バージョンはタグ `v1.0.0` の形式で管理する。各リポジトリは必要なときに `composer update` と `npm update` を実行して取り込み、取り込みのタイミングを選ぶ。
+バージョンはタグ `v0.0.1` の形式で管理する。各リポジトリは必要なときに `composer update` と `npm update` を実行して取り込み、取り込みのタイミングを選ぶ。
 
 ## Composer への導入
 
@@ -24,7 +24,7 @@ Packagist への登録は行っていないため、利用元の `composer.json`
     { "type": "vcs", "url": "https://github.com/nekokari/lint-rules" }
   ],
   "require-dev": {
-    "nekokari/lint-rules": "^1.0"
+    "nekokari/lint-rules": "^0.0"
   }
 }
 ```
@@ -75,7 +75,7 @@ parameters:
 ```json
 {
   "devDependencies": {
-    "@nekokari/lint-rules": "github:nekokari/lint-rules#semver:^1.0.0"
+    "@nekokari/lint-rules": "github:nekokari/lint-rules#semver:^0.0.1"
   }
 }
 ```
@@ -225,6 +225,8 @@ export default sharedConfig;
   }
 }
 ```
+
+禁止語のベースパターンはパッケージ内の `rules-base/forbidden-words.json` を正とし、リポジトリ固有の語は `forbiddenWords.extra` へ書く。
 
 設定キーの型と既定値は `js/lib/load-config.mjs` のスキーマ定義と `DEFAULT_CONFIG` を正とする。
 

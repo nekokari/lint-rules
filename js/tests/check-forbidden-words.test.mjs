@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, it } from 'node:test';
@@ -31,14 +31,79 @@ describe('check-forbidden-words CLI', () => {
     withTempGitRepo({}, (cwd) => {
       addFile(cwd, 'capability.md', 'TODO と FIXME と かつて と 廃止 と 移行済み と 今回 と この PR の説明。\n');
       addFile(cwd, 'plan.md', '将来と生じた時点の話。\n');
-      addFile(cwd, 'timeline.md', '現状は一旦暫定で従来のまま。\n');
+      addFile(cwd, 'timeline.md', '現状は一旦暫定で従来のまま。引き続きこれまでと今までの話。\n');
       addFile(cwd, 'declaration.md', 'その機能は実装しない。\n');
       addFile(cwd, 'jargon.md', '正本は効く。発呼と壁時計と深度と供給と束縛と射影と投影と写し。\n');
       const result = runCli(cwd);
       assert.equal(result.status, 1, result.stderr);
-      for (const word of ['TODO', 'FIXME', '将来', '現状', '一旦', '暫定', '従来', '実装しない', '正本', '効く', '供給', '束縛', '射影', '投影', '写し']) {
+      for (const word of ['TODO', 'FIXME', '将来', '現状', '一旦', '暫定', '従来', '引き続き', 'これまで', '今まで', '実装しない', '正本', '効く', '供給', '束縛', '射影', '投影', '写し']) {
         assert.ok(result.stderr.includes(word), `${word} が報告されること`);
       }
+    });
+  });
+
+  it('マスタの文字列パターンを全部分類で検出する', () => {
+    const master = JSON.parse(readFileSync(join(repoRoot, 'rules-base/forbidden-words.json'), 'utf8'));
+    const words = master.categories.flatMap((category) =>
+      category.patterns.filter((pattern) => typeof pattern === 'string'),
+    );
+    withTempGitRepo({}, (cwd) => {
+      words.forEach((word, index) => {
+        addFile(cwd, `word-${index}.md`, `${word}\n`);
+      });
+      const result = runCli(cwd);
+      assert.equal(result.status, 1, result.stderr);
+      for (const word of words) {
+        assert.ok(result.stderr.includes(word), `${word} が報告されること`);
+      }
+    });
+  });
+
+  it('history 分類の語彙を extra なしで検出する', () => {
+    const words = [
+      '判断記録',
+      '不採用',
+      '再整備',
+      '再導入',
+      '老朽',
+      'ブックマーク互換',
+      '後方互換',
+      '下位互換',
+      '上位互換',
+      '初回移植',
+      '指摘された',
+      'stg 検証',
+    ];
+    withTempGitRepo({}, (cwd) => {
+      addFile(cwd, 'history.md', `${words.join('と')}の説明。\n`);
+      const result = runCli(cwd);
+      assert.equal(result.status, 1, result.stderr);
+      for (const word of words) {
+        assert.ok(result.stderr.includes(word), `${word} が報告されること`);
+      }
+    });
+  });
+
+  it('移行済みを含む行を 1 件だけ検出する', () => {
+    withTempGitRepo({}, (cwd) => {
+      addFile(cwd, 'migration.md', '移行済みの記述。\n');
+      const result = runCli(cwd);
+      assert.equal(result.status, 1, result.stderr);
+      assert.match(result.stderr, /禁止語違反: 1 件/);
+    });
+  });
+
+  it('旧パスワードはベースでは検出せず extra 指定時のみ検出する', () => {
+    withTempGitRepo({}, (cwd) => {
+      addFile(cwd, 'password.md', '旧パスワードの入力欄。\n');
+      const base = runCli(cwd);
+      assert.equal(base.status, 0, base.stderr);
+    });
+    withTempGitRepo({ forbiddenWords: { extra: ['旧'] } }, (cwd) => {
+      addFile(cwd, 'password.md', '旧パスワードの入力欄。\n');
+      const withExtra = runCli(cwd);
+      assert.equal(withExtra.status, 1, withExtra.stderr);
+      assert.match(withExtra.stderr, /旧パスワード|旧/);
     });
   });
 
