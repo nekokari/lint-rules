@@ -71,7 +71,6 @@ describe('comment-no-parens rule', () => {
       'comment-no-parens',
       'docblock-line-endings',
       'docblock-text-length',
-      'enforce-class-groups',
       'restricted-class-name',
     ]);
   });
@@ -131,7 +130,6 @@ describe('comment-no-parens rule', () => {
         'comment-no-parens',
         'docblock-line-endings',
         'docblock-text-length',
-        'enforce-class-groups',
         'restricted-class-name',
       ]);
       assert.equal(parsed.style, true);

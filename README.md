@@ -6,7 +6,7 @@ PHPStan ルールと markdownlint カスタムルールと ESLint プラグイ�
 
 - PHPStan ルールと属性 Visitor と部分解析設定と共通ヘルパーを `php/extensions` の NEON プリセットで提供する。
 - markdownlint のカスタムルールを提供する。ルール名は短い名前と `md-` 接頭辞の両方で設定できる。
-- ESLint プラグインを提供する。コメントの規約と `tv` のクラス値の並びと `className` の形を検査する。
+- ESLint プラグインを提供する。コメントの規約と `className` の形を検査する。
 - commitlint の共通設定を提供する。形式ルールは持たず、禁止語検査とカッコ禁止の検査だけを登録する。
 - 禁止語検査と CP932 検査と Markdown サイズ検査と guards 検査の CLI および共通 Git フック `hooks/pre-commit.sh`・`hooks/commit-msg.sh` を同梱する。
 
@@ -106,7 +106,7 @@ parameters:
 
 flat config でプラグインを登録する。`comment-no-parens` のオプションは `allowCodeSpans` と `allowUrls` と `allowDirectives` であり、既定値は順に `false` と `false` と `true` である。`allowDirectives` が `true` の間はディレクティブ行と JSDoc の型記法の中のカッコを許可する。
 
-コメント行の長さと連続する行コメントの文末と JSDoc の説明文の文末と長さを検査するルールを提供する。最大長は `maxLength` オプションで変えられる。`tv` のクラス値をカテゴリ順の配列へ整列する `enforce-class-groups` は `tailwind-merge` を読み込むため、利用元の `peerDependencies` へ `tailwind-merge` を入れる。`spacingAny` を `true` にすると任意の spacing 値を spacing として分類し、`extraMediaVariantPrefixes` へ追加のメディア系プレフィックスを渡せる。`className` へ渡せる値の形は `restricted-class-name` が制限する。
+コメント行の長さと連続する行コメントの文末と JSDoc の説明文の文末と長さを検査するルールを提供する。最大長は `maxLength` オプションで変えられる。`className` へ渡せる値の形は `restricted-class-name` が制限する。
 
 ```js
 import lintRules, { styleRestrictedSyntax } from '@nekokari/lint-rules/eslint';
@@ -129,10 +129,6 @@ export default [
       '@nekokari/lint-rules/comment-multi-line-endings': 'error',
       '@nekokari/lint-rules/docblock-line-endings': 'error',
       '@nekokari/lint-rules/docblock-text-length': ['error', { maxLength: 80 }],
-      '@nekokari/lint-rules/enforce-class-groups': [
-        'error',
-        { spacingAny: true, extraMediaVariantPrefixes: ['tablet'] },
-      ],
       '@nekokari/lint-rules/restricted-class-name': 'error',
       'no-restricted-syntax': ['error', ...styleRestrictedSyntax, ...localSelectors],
     },
