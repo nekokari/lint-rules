@@ -119,7 +119,7 @@ if [ -s "$STAGED_MD_NUL" ]; then
                 report_failure \
                     "Markdown 規約検査" \
                     "$STEP_LOG" \
-                    "指摘された Markdown 行を修正し、git add し直してから再コミットしてください。"
+                    "Markdown 検査の違反行を修正し、git add し直してから再コミットしてください。"
             fi
         fi
 

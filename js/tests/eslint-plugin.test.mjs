@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, it } from 'node:test';
@@ -64,7 +64,10 @@ describe('comment-no-parens rule', () => {
 
   it('プラグインは meta とルールを公開する', () => {
     assert.equal(plugin.meta.name, '@nekokari/lint-rules');
-    assert.equal(plugin.meta.version, '1.2.0');
+    assert.equal(
+      plugin.meta.version,
+      JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8')).version,
+    );
     assert.deepEqual(Object.keys(plugin.rules).sort(), [
       'comment-max-line-length',
       'comment-multi-line-endings',

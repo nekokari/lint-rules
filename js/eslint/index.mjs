@@ -10,7 +10,7 @@ export { styleFileExportRestrictedSyntax, styleRestrictedSyntax } from './style-
 const plugin = {
   meta: {
     name: '@nekokari/lint-rules',
-    version: '1.2.0',
+    version: '0.0.1',
   },
   rules: {
     'comment-max-line-length': commentMaxLineLength,
