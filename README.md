@@ -12,7 +12,7 @@ PHPStan ルールと markdownlint カスタムルールと ESLint プラグイ�
 
 ## バージョンと更新方針
 
-バージョンはタグ `v0.0.1` の形式で管理する。各リポジトリは必要なときに `composer update` と `npm update` を実行して取り込み、取り込みのタイミングを選ぶ。
+バージョンはタグ `v0.0.2` の形式で管理する。各リポジトリは必要なときに `composer update` を実行し、npm の参照先タグを変更して再インストールして取り込む。
 
 ## Composer への導入
 
@@ -70,12 +70,12 @@ parameters:
 
 ## JavaScript への導入
 
-利用元の `package.json` の `devDependencies` へ次を指定し、`npm install` または `pnpm install` を実行する。`semver:` 付きの指定では `npm update` で範囲内の新しい版へ移動でき、固定したい場合はタグを直接指定する。
+利用元の `package.json` の `devDependencies` へタグ付きの参照先を指定し、`npm install` または `pnpm install` を実行する。新しいタグへ更新するときは参照先のタグを変更して再インストールする。
 
 ```json
 {
   "devDependencies": {
-    "@nekokari/lint-rules": "github:nekokari/lint-rules#semver:^0.0.1"
+    "@nekokari/lint-rules": "github:nekokari/lint-rules#v0.0.2"
   }
 }
 ```

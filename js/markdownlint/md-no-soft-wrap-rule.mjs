@@ -2,7 +2,7 @@
 // 折り返された散文は diff の行単位レビューを壊し、追記が元の行の意味を変えるため、
 // 段落・箇条書きは 1 行 = 1 命題で書く規約を機械強制する。
 // 検出は markdown-it の token (parser: 'markdownit' で受ける) の 1 回の走査で行う。
-// 違反は 2 種類。inline token の children に softbreak / hardbreak が現れたときの
+// 違反は次の形のいずれかで現れる。inline token の children に softbreak / hardbreak が現れたときの
 // break 直後 child の行と、同一箇条書き項目内に 2 つ目以降の paragraph が現れたときの
 // その開始行 (空行やフェンスコードブロック等で分断された場合も同じ)。
 //

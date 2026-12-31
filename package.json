@@ -1,6 +1,6 @@
 {
   "name": "@nekokari/lint-rules",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "type": "module",
   "exports": {
     "./eslint": "./js/eslint/index.mjs",

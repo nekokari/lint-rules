@@ -84,6 +84,66 @@ describe('check-forbidden-words CLI', () => {
     });
   });
 
+  it('count 分類の列挙数の宣言を extra なしで検出する', () => {
+    const combinations = [
+      ['2', '種類', '入力方式は {n} を用意します。'],
+      ['２', '種別', '対象は {n} に分かれます。'],
+      ['10', '通り', '並べ方は {n} あります。'],
+      ['3', '系統', '取得元は {n} に分かれます。'],
+      ['4', '選択肢', '利用者は {n} から一つを選びます。'],
+      ['5', '種', '製品には {n} の色を用意します。'],
+      ['12', '種類', '候補は {n} を用意します。'],
+    ];
+    const sentences = combinations.map(([digit, counter, template]) =>
+      template.replace('{n}', `${digit} ${counter}`),
+    );
+    withTempGitRepo({}, (cwd) => {
+      addFile(cwd, 'count.md', `${sentences.join('\n')}\n`);
+      const result = runCli(cwd);
+      assert.equal(result.status, 1, result.stderr);
+      for (const [digit, counter] of combinations) {
+        assert.ok(result.stderr.includes(`${digit} ${counter}`), `${digit} ${counter} が報告されること`);
+      }
+    });
+  });
+
+  it('count 分類の対象外の数え方を検出しない', () => {
+    const sentences = [
+      '入力方式は 1 種類だけを用意します。',
+      '画面には入力欄を 1 種だけ表示します。',
+      '並べ方は 1 通りだけを用意します。',
+      'この手順は 1 行で説明が完結します。',
+      '一覧表は 150 行の記録を収めます。',
+      '柱を 2 本だけ立てて構造を支えます。',
+      '小物入れには 3 個だけを並べます。',
+      '平均すると 2.5 種類の対象がある。',
+      '比率は 0.2 種類に相当する。',
+      '平均すると 2．5 種類の対象がある。',
+    ];
+    withTempGitRepo({}, (cwd) => {
+      addFile(cwd, 'notes.md', `${sentences.join('\n')}\n`);
+      const result = runCli(cwd);
+      assert.equal(result.status, 0, result.stderr);
+    });
+  });
+
+  it('同一行に複数の列挙数の宣言がある場合はすべて検出する', () => {
+    const sentences = [
+      '入力方式は 2 種類と 3 系統を用意します。',
+      '入力方式は2種類3系統に分かれます。',
+      '平均すると 2.5 種類の対象があり、2 種類を用意します。',
+    ];
+    withTempGitRepo({}, (cwd) => {
+      addFile(cwd, 'count.md', `${sentences.join('\n')}\n`);
+      const result = runCli(cwd);
+      assert.equal(result.status, 1, result.stderr);
+      assert.match(result.stderr, /禁止語違反: 5 件/);
+      for (const text of ['2 種類', '3 系統', '2種類', '3系統']) {
+        assert.ok(result.stderr.includes(text), `${text} が報告されること`);
+      }
+    });
+  });
+
   it('移行済みを含む行を 1 件だけ検出する', () => {
     withTempGitRepo({}, (cwd) => {
       addFile(cwd, 'migration.md', '移行済みの記述。\n');
