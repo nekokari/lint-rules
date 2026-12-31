@@ -84,6 +84,45 @@ describe('check-forbidden-words CLI', () => {
     });
   });
 
+  it('count 分類の列挙数の宣言を extra なしで検出する', () => {
+    const combinations = [
+      ['2', '種類', '入力方式は {n} を用意します。'],
+      ['２', '種別', '対象は {n} に分かれます。'],
+      ['10', '通り', '並べ方は {n} あります。'],
+      ['3', '系統', '取得元は {n} に分かれます。'],
+      ['4', '選択肢', '利用者は {n} から一つを選びます。'],
+      ['5', '種', '製品には {n} の色を用意します。'],
+    ];
+    const sentences = combinations.map(([digit, counter, template]) =>
+      template.replace('{n}', `${digit} ${counter}`),
+    );
+    withTempGitRepo({}, (cwd) => {
+      addFile(cwd, 'count.md', `${sentences.join('\n')}\n`);
+      const result = runCli(cwd);
+      assert.equal(result.status, 1, result.stderr);
+      for (const [digit, counter] of combinations) {
+        assert.ok(result.stderr.includes(`${digit} ${counter}`), `${digit} ${counter} が報告されること`);
+      }
+    });
+  });
+
+  it('count 分類の対象外の数え方を検出しない', () => {
+    const sentences = [
+      '入力方式は 1 種類だけを用意します。',
+      '画面には入力欄を 1 種だけ表示します。',
+      '並べ方は 1 通りだけを用意します。',
+      'この手順は 1 行で説明が完結します。',
+      '一覧表は 150 行の記録を収めます。',
+      '柱を 2 本だけ立てて構造を支えます。',
+      '小物入れには 3 個だけを並べます。',
+    ];
+    withTempGitRepo({}, (cwd) => {
+      addFile(cwd, 'notes.md', `${sentences.join('\n')}\n`);
+      const result = runCli(cwd);
+      assert.equal(result.status, 0, result.stderr);
+    });
+  });
+
   it('移行済みを含む行を 1 件だけ検出する', () => {
     withTempGitRepo({}, (cwd) => {
       addFile(cwd, 'migration.md', '移行済みの記述。\n');
